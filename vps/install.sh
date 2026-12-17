@@ -99,6 +99,6 @@ if [ -n "$HTTPS_PROXY" ] || [ -n "$http_proxy" ] || [ -n "$https_proxy" ]; then
     PROXY_ENV="export HTTPS_PROXY='$P_HTTPS' https_proxy='$P_HTTPS' HTTP_PROXY='$P_HTTP' http_proxy='$P_HTTP' ALL_PROXY='${ALL_PROXY:-$P_HTTPS}' all_proxy='${all_proxy:-$P_HTTPS}'; "
 fi
 NEW_JOB="@reboot sleep 60; ${PROXY_ENV}~/script/vps/startup.sh"
-(crontab -l 2>/dev/null | grep -vF "~/script/vps/startup.sh"; echo "$NEW_JOB") | crontab -
+(crontab -l 2>/dev/null | grep -vF "~/script/vps/startup.sh" || true; echo "$NEW_JOB") | crontab -
 
 echo "install done. 首次启动可执行: bash ~/script/vps/startup.sh"
