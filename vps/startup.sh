@@ -41,7 +41,18 @@ nohup ./api-pack-new > ./nohup.out 2>&1 &
 
 # azure
 cd ~;
-ls azure/refresh_token && cd azure && python3 ~/script/download_asset.py --repo Hana-ame/azure-go --dest azure.bin && chmod +x azure.bin && nohup ./azure.bin > ./nohup.out 2>&1 &
+if [ -f azure/refresh_token ]; then
+  cd azure
+  if python3 ~/script/download_asset.py --repo Hana-ame/azure-go --dest azure.bin; then
+    chmod +x azure.bin
+  else
+    echo "azure.bin 下载失败, 用现有二进制启动: $(date)"
+  fi
+  if [ -x azure.bin ]; then
+    nohup ./azure.bin > ./nohup.out 2>&1 &
+  fi
+  cd ~
+fi
 
 sleep 180;
 
