@@ -14,15 +14,19 @@ sleep 10;
 source ~/script/vps/net6.sh;
 
 cd ~
-# w/exhentai
-git clone --depth 1 --branch master https://github.com/Hana-ame/api-pack.git temp-repo
-rm -rf ~/exhentai
-mkdir -p ~/exhentai
-cp -r temp-repo/exhentai/. ~/exhentai/
+# w/exhentai: 无代理时 GitHub 可能不可达; clone 失败则保留现有 ~/exhentai,不覆盖
+rm -rf temp-repo
+if git clone --depth 1 --branch master https://github.com/Hana-ame/api-pack.git temp-repo; then
+  rm -rf ~/exhentai
+  mkdir -p ~/exhentai
+  cp -r temp-repo/exhentai/. ~/exhentai/
+else
+  echo "exhentai 拉取失败(无代理/无 IPv4 链路),保留现有 ~/exhentai: $(date)"
+fi
 rm -rf temp-repo
 # api-pack: 下载失败/超时不能阻塞启动,回退到现有二进制;下载到 .tmp 再原子换入,避免半截文件
 # (坑: 之前 download_asset.py 一次瞬时失败导致 && 断链,整个 api-pack 没起来,且 cron 无日志)
-timeout 180 python3 ~/script/download_asset.py --repo Hana-ame/api-pack --dest api-pack-new.tmp && mv -f api-pack-new.tmp api-pack-new && chmod +x api-pack-new
+timeout 45 python3 ~/script/download_asset.py --repo Hana-ame/api-pack --dest api-pack-new.tmp && mv -f api-pack-new.tmp api-pack-new && chmod +x api-pack-new || echo "api-pack-new 下载失败/跳过,使用现有二进制: $(date)"
 nohup ./api-pack-new > ./nohup.out 2>&1 &
 
 # twitter-pic: vps 不提供 twitter 能力(由 bwh 承担), 保持注释
@@ -36,7 +40,7 @@ nohup ./api-pack-new > ./nohup.out 2>&1 &
 cd ~;
 if [ -f azure/refresh_token ]; then
   cd azure
-  if python3 ~/script/download_asset.py --repo Hana-ame/azure-go --dest azure.bin; then
+  if timeout 45 python3 ~/script/download_asset.py --repo Hana-ame/azure-go --dest azure.bin; then
     chmod +x azure.bin
   else
     echo "azure.bin 下载失败, 用现有二进制启动: $(date)"

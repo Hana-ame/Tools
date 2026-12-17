@@ -91,14 +91,8 @@ mkdir -p ~/azure
 python3 ~/script/download_asset.py --repo Hana-ame/azure-go --pattern azure-linux-amd64 --dest ~/azure/azure.bin
 chmod +x ~/azure/azure.bin
 
-# 8. 开机启动：@reboot 跑 vps/startup.sh（把当前代理环境带进去，供纯 IPv6 机器访问 GitHub）
-PROXY_ENV=""
-if [ -n "$HTTPS_PROXY" ] || [ -n "$http_proxy" ] || [ -n "$https_proxy" ]; then
-    P_HTTPS="${HTTPS_PROXY:-$https_proxy}"
-    P_HTTP="${HTTP_PROXY:-$http_proxy}"
-    PROXY_ENV="export HTTPS_PROXY='$P_HTTPS' https_proxy='$P_HTTPS' HTTP_PROXY='$P_HTTP' http_proxy='$P_HTTP' ALL_PROXY='${ALL_PROXY:-$P_HTTPS}' all_proxy='${all_proxy:-$P_HTTPS}'; "
-fi
-NEW_JOB="@reboot sleep 60; ${PROXY_ENV}~/script/vps/startup.sh"
+# 8. 开机启动：@reboot 跑 vps/startup.sh（不注入 HTTP_PROXY，开机直连；GitHub 不可达时回退现有二进制）
+NEW_JOB="@reboot sleep 60; ~/script/vps/startup.sh"
 (crontab -l 2>/dev/null | grep -vF "~/script/vps/startup.sh" || true; echo "$NEW_JOB") | crontab -
 
 echo "install done. 首次启动可执行: bash ~/script/vps/startup.sh"
