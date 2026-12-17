@@ -4,14 +4,7 @@ journalctl --vacuum-time=2d
 exec >> /root/startup.log 2>&1
 echo "=== startup.sh start: $(date) ==="
 
-~/stalker.sh
-
-# v2ray
-systemctl start v2ray
-iptables -I FORWARD -p tcp --dport 25 -j DROP
-
-# shijima
-nohup ./shijima >> nohup.out 2>&1  &
+# v2ray / shijima: vps 上不安装，已移除启动项
 
 # azure
 cd ./azure/
