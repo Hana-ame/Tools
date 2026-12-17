@@ -25,7 +25,7 @@ cd ~
 git clone --depth 1 --branch master https://github.com/Hana-ame/api-pack.git temp-repo
 rm -rf ~/exhentai
 mkdir -p ~/exhentai
-cp -r temp-repo/exhentai/main/exhentai/. ~/exhentai/
+cp -r temp-repo/exhentai/. ~/exhentai/
 rm -rf temp-repo
 # api-pack: 下载失败/超时不能阻塞启动,回退到现有二进制;下载到 .tmp 再原子换入,避免半截文件
 # (坑: 之前 download_asset.py 一次瞬时失败导致 && 断链,整个 api-pack 没起来,且 cron 无日志)
