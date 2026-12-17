@@ -16,7 +16,7 @@ source ~/script/vps/net6.sh;
 cd ~
 # w/exhentai: 无代理时 GitHub 可能不可达; clone 失败则保留现有 ~/exhentai,不覆盖
 rm -rf temp-repo
-if git clone --depth 1 --branch master https://github.com/Hana-ame/api-pack.git temp-repo; then
+if timeout 30 git clone --depth 1 --branch master https://github.com/Hana-ame/api-pack.git temp-repo; then
   rm -rf ~/exhentai
   mkdir -p ~/exhentai
   cp -r temp-repo/exhentai/. ~/exhentai/
