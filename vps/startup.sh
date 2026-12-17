@@ -11,7 +11,7 @@ cd ./azure/
 nohup ./azure.bin > nohup.out 2>&1 &
 
 sleep 10;
-source ~/script/vps/net6.sh;
+. ~/script/vps/net6.sh;
 
 cd ~
 # w/exhentai: 无代理时 GitHub 可能不可达; clone 失败则保留现有 ~/exhentai,不覆盖
