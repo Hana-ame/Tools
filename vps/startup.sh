@@ -11,7 +11,7 @@ cd ./azure/
 nohup ./azure.bin > nohup.out 2>&1 &
 
 sleep 10;
-. ~/script/vps/net6.sh;
+# net6.sh 已废弃，不再执行（纯 IPv6 直连，无隧道配置需要清理）
 
 # Cloudflare WARP: 本地 socks5h 代理(127.0.0.1:40000, proxy 模式, 不改路由, 不影响 SSH/出站源地址)
 # 保证后续 git clone / download_asset 访问 GitHub 可达; 失败不阻塞, 回退现有文件与二进制
