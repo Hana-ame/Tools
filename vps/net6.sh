@@ -5,4 +5,3 @@
 /sbin/ip -6 rule del from 2001:470:1f0a:6b1::/64 lookup 100 2>/dev/null
 /sbin/ip -6 route flush table 100 2>/dev/null
 /sbin/ip link set eth0 up
-exit 0
