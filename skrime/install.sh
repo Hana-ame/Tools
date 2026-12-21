@@ -13,9 +13,9 @@
 # 全新纯 IPv6 机器首次安装下载 wgcf/wireproxy 时会自动临时借用公共 DNS64/NAT64（下载完即恢复）。
 # 若需手动指定外部代理，仍可在执行时传入：
 #   HTTPS_PROXY=http://[2607:f130:0:159::9b8b:826f]:1080 \
-#   HTTP_PROXY=$HTTPS_PROXY ALL_PROXY=$HTTPS_PROXY bash ~/script/vps/install.sh
+#   HTTP_PROXY=$HTTPS_PROXY ALL_PROXY=$HTTPS_PROXY bash ~/script/skrime/install.sh
 #
-# 用法（在 root 下）：bash ~/script/vps/install.sh
+# 用法（在 root 下）：bash ~/script/skrime/install.sh
 
 set -e
 
@@ -205,7 +205,7 @@ cd ~/script && git pull --ff-only || true
 
 # 6. 杂项：/usr/bin/py 与 reboot.sh 需要的 ~/upload.py
 ln -sf "$(command -v python3)" /usr/bin/py
-cp -f ~/script/vps/upload.py /root/upload.py
+cp -f ~/script/skrime/upload.py /root/upload.py
 
 # 7. MariaDB：暂不需要（节省 ~140MB 内存），若已有实例则停用；需要时再取消注释
 systemctl disable --now mariadb 2>/dev/null || true
@@ -231,9 +231,9 @@ HTTPS_PROXY="$WARP_PROXY_URL" HTTP_PROXY="$WARP_PROXY_URL" \
     python3 ~/script/download_asset.py --repo Hana-ame/azure-go --pattern azure-linux-amd64 --dest ~/azure/azure.bin
 chmod +x ~/azure/azure.bin
 
-# 9. 开机启动：@reboot 跑 vps/startup.sh（不注入 HTTP_PROXY；startup.sh 会确保 wireproxy 就绪后再访问 GitHub，
+# 9. 开机启动：@reboot 跑 skrime/startup.sh（不注入 HTTP_PROXY；startup.sh 会确保 wireproxy 就绪后再访问 GitHub，
 #    失败时回退现有二进制）
-NEW_JOB="@reboot sleep 60; ~/script/vps/startup.sh"
-(crontab -l 2>/dev/null | grep -vF "~/script/vps/startup.sh" || true; echo "$NEW_JOB") | crontab -
+NEW_JOB="@reboot sleep 60; ~/script/skrime/startup.sh"
+(crontab -l 2>/dev/null | grep -vF "~/script/skrime/startup.sh" || true; echo "$NEW_JOB") | crontab -
 
-echo "install done. 首次启动可执行: bash ~/script/vps/startup.sh"
+echo "install done. 首次启动可执行: bash ~/script/skrime/startup.sh"
