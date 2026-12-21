@@ -6,7 +6,7 @@
 
 | 目录 / 文件 | 用途 |
 | :--- | :--- |
-| `vps/` | 纯 IPv6 VPS 节点脚本（旧版）：`startup.sh`、`net6.sh`、`backup.sh`、`reboot.sh`、`ssh.sh`、`upload.py` |
+| `vps/` | 原 VPS 节点（vps.moonchan.xyz）完整脚本：`install.sh`、`startup.sh`、`net6.sh`、`backup.sh`、`reboot.sh`、`ssh.sh`、`upload.py`；保留 v2ray/shijima/stalker/azure/api-pack + MariaDB，直连 GitHub（不装 WARP/wireproxy） |
 | `skrime/` | 新版纯 IPv6 VPS 节点脚本：`install.sh`（wireproxy + WARP，无需 MariaDB）、`startup.sh`、`backup.sh`、`reboot.sh`、`upload.py` |
 | `bwh/` | 搬瓦工节点脚本（`twitter-pic`、`api-pack`） |
 | `cloudcone/` | CloudCone 主节点脚本（`chatto`、`3x-ui`、`api-pack`、`azure`） |
@@ -26,12 +26,20 @@
 
 ## 常用入口
 
-- **纯 IPv6 VPS 首次初始化 / 迁移到 wireproxy**：
+- **原 VPS 节点首次初始化**（保留既有服务，直连 GitHub，不装 WARP）：
+  ```bash
+  bash ~/script/vps/install.sh
+  ```
+- **手动触发原 VPS 启动流程**：
+  ```bash
+  bash ~/script/vps/startup.sh
+  ```
+- **skrime 节点（纯 IPv6）首次初始化 / 迁移到 wireproxy**：
   ```bash
   bash ~/script/skrime/install.sh
   ```
   会自动安装轻量 `wireproxy` + WARP（约 10–20 MB 内存，监听 `127.0.0.1:40000` SOCKS5 / `127.0.0.1:40001` HTTP），不修改系统路由表；首次在纯 IPv6 环境下载 `wgcf`/`wireproxy` 时临时借用 `nat64.net` DNS64 并在完成后自动恢复 `/etc/resolv.conf`。
-- **手动触发 VPS 启动流程**：
+- **手动触发 skrime 节点启动流程**：
   ```bash
   bash ~/script/skrime/startup.sh
   ```
