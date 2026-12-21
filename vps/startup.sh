@@ -12,7 +12,7 @@ systemctl start v2ray
 iptables -I FORWARD -p tcp --dport 25 -j DROP
 
 # shijima
-nohup ./shijima > nohup.out 2>&1 &
+nohup ./shijima >> nohup.out 2>&1  &
 
 # azure
 cd ./azure/
