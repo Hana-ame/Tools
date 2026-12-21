@@ -14,5 +14,5 @@ systemctl start twitter
 #    caller.py: TCP socket server (127.25.9.19:8080), 收 twitter.bin 转发的 username 调 get2.py
 #    deamon.py: 每 15 分钟轮询 commands.txt/pending.txt, 执行抓取指令
 cd /root/twitter || exit 1
-pgrep -f 'python3 caller.py' >/dev/null || nohup python3 caller.py >> caller.out 2>&1 &
-pgrep -f 'python3 deamon.py' >/dev/null || nohup python3 deamon.py >> nohup.out 2>&1 &
+pgrep -f 'python3 caller.py' >/dev/null || nohup python3 caller.py > caller.out 2>&1 &
+pgrep -f 'python3 deamon.py' >/dev/null || nohup python3 deamon.py > nohup.out 2>&1 &
