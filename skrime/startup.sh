@@ -8,22 +8,26 @@ echo "=== startup.sh start: $(date) ==="
 # v2ray / shijima / mariadb: vps 上暂不启用，已移除启动项
 # net6.sh 已废弃，不再执行（纯 IPv6 直连，无隧道配置需要清理）
 
-sleep 10
-
 # WireProxy (WARP): 本地 socks5h 代理(127.0.0.1:40000, 轻量用户态 WireGuard, 不改路由, 不影响 SSH/出站源地址)
 # 保证后续 git clone / download_asset 访问 GitHub 可达; 失败不阻塞, 回退现有文件与二进制
+# 不固定 sleep: 拉起后立刻轮询探测代理, 就绪即继续下载; 启动早期网络未就绪则在轮询中重试拉起
 WARP_PROXY_URL="socks5h://127.0.0.1:40000"
 if ! systemctl is-active --quiet wireproxy; then
   systemctl start wireproxy 2>/dev/null || true
 fi
-for i in $(seq 1 20); do
-  if curl -fsSL --max-time 3 -x "$WARP_PROXY_URL" https://api.github.com/zen >/dev/null 2>&1; then
+PROXY_READY=0
+for i in $(seq 1 60); do
+  if curl -fsSL --max-time 2 -x "$WARP_PROXY_URL" https://api.github.com/zen >/dev/null 2>&1; then
+    PROXY_READY=1
     break
   fi
-  sleep 1
+  if ! systemctl is-active --quiet wireproxy; then
+    systemctl start wireproxy 2>/dev/null || true
+  fi
+  sleep 0.5
 done
 git config --global http.https://github.com.proxy "$WARP_PROXY_URL" 2>/dev/null || true
-echo "wireproxy status: $(systemctl is-active wireproxy 2>/dev/null || echo unknown) $(date)"
+echo "wireproxy ready=$PROXY_READY status=$(systemctl is-active wireproxy 2>/dev/null || echo unknown) $(date)"
 
 cd ~
 # w/exhentai: GitHub 经 wireproxy 可达; clone 失败则保留现有 ~/exhentai,不覆盖
