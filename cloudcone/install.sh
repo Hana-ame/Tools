@@ -53,6 +53,7 @@ apt install socat -y
 # uniohost WireGuard IPv6 transit (/56 2a0c:b641:f7c:f100::/56; 隧道地址 2a0c:b641:f7d:1fe::2/64, 网关 2a0c:b641:f7d:1fe::1)
 # 配置来自 uniohost 面板 link 259 (dus1); 私钥不入库, 只放 /root/.env 的 UNIOHOST_PRIVATE_KEY。
 # 面板写的是 MTU 1420, 但本机 eth0 mtu=1350(startup.sh), WG over IPv4 开销 60 -> 1290, 取 1280。
+# 默认 IPv6 出口仍是 eth0 原生的三个地址: Table=off, wg-quick 不接管默认路由; 只有源地址属于 /56 的流量按源策略路由走 table 100 -> uniohost。
 apt install wireguard-tools -y
 if [ ! -f /etc/wireguard/uniohost.conf ] && [ -n "${UNIOHOST_PRIVATE_KEY:-}" ]; then
     mkdir -p /etc/wireguard
@@ -61,8 +62,9 @@ if [ ! -f /etc/wireguard/uniohost.conf ] && [ -n "${UNIOHOST_PRIVATE_KEY:-}" ]; 
 PrivateKey = ${UNIOHOST_PRIVATE_KEY}
 Address = 2a0c:b641:f7d:1fe::2/64, 2a0c:b641:f7c:f100::1/128
 MTU = 1280
-PostUp = ip -6 addr change 2a0c:b641:f7d:1fe::2/64 dev %i preferred_lft 0; ip -6 route add unreachable 2a0c:b641:f7c:f100::/56
-PostDown = ip -6 route del unreachable 2a0c:b641:f7c:f100::/56
+Table = off
+PostUp = ip -6 addr change 2a0c:b641:f7d:1fe::2/64 dev %i preferred_lft 0; ip -6 route add unreachable 2a0c:b641:f7c:f100::/56; ip -6 route add default dev %i table 100; ip -6 rule add from 2a0c:b641:f7c:f100::/56 lookup 100 pref 100
+PostDown = ip -6 rule del from 2a0c:b641:f7c:f100::/56 lookup 100 pref 100 2>/dev/null || true; ip -6 route del default dev %i table 100 2>/dev/null || true; ip -6 route del unreachable 2a0c:b641:f7c:f100::/56 2>/dev/null || true
 
 [Peer]
 PublicKey = v5wNGSIPERxKxUfeUBI5SAiv2S7f5EF4j8MIjhpmnQE=
