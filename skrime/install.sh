@@ -233,13 +233,24 @@ HTTPS_PROXY="$WARP_PROXY_URL" HTTP_PROXY="$WARP_PROXY_URL" \
     python3 ~/script/download_asset.py --repo Hana-ame/azure-go --pattern azure-linux-amd64 --dest ~/azure/azure.bin
 chmod +x ~/azure/azure.bin
 
-# 9. 开机启动：@reboot 跑 skrime/startup.sh（不注入 HTTP_PROXY；startup.sh 会确保 wireproxy 就绪后再访问 GitHub，
-#    失败时回退现有二进制）
+# 9. 开机启动 + 每日定时重启（幂等写入 root crontab，并打印校验结果）
+#    - @reboot 跑 skrime/startup.sh（它会确保 wireproxy 就绪后再访问 GitHub，失败时回退现有二进制）
+#    - 每日北京时间 04:25（服务器时区 UTC，对应 20:25）跑 reboot.sh：先上传日志到 R2 再重启
 NEW_JOB="@reboot ~/script/skrime/startup.sh"
-(crontab -l 2>/dev/null | grep -vF "~/script/skrime/startup.sh" || true; echo "$NEW_JOB") | crontab -
+if crontab -l 2>/dev/null | grep -qF "$NEW_JOB"; then
+    echo "cron: 开机启动任务已存在"
+else
+    (crontab -l 2>/dev/null | grep -vF "~/script/skrime/startup.sh" || true; echo "$NEW_JOB") | crontab -
+    echo "cron: 已加入开机启动任务"
+fi
 
-# 10. 每日定时重启：北京时间 04:25（服务器时区 UTC，对应 20:25）；reboot.sh 先上传日志到 R2 再重启
 REBOOT_JOB="25 20 * * * /root/script/skrime/reboot.sh"
-(crontab -l 2>/dev/null | grep -vF "/root/script/skrime/reboot.sh" || true; echo "$REBOOT_JOB") | crontab -
+if crontab -l 2>/dev/null | grep -qF "$REBOOT_JOB"; then
+    echo "cron: 每日定时重启任务已存在"
+else
+    (crontab -l 2>/dev/null | grep -vF "/root/script/skrime/reboot.sh" || true; echo "$REBOOT_JOB") | crontab -
+    echo "cron: 已加入每日定时重启任务（北京时间 04:25）"
+fi
+crontab -l | grep -F "skrime/" || echo "WARN: crontab 中未找到 skrime 任务"
 
 echo "install done. 首次启动可执行: bash ~/script/skrime/startup.sh"
