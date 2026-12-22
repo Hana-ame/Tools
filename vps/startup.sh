@@ -41,7 +41,10 @@ else
   rm -f api-pack-new.tmp
   echo "api-pack-new 下载失败/跳过,使用现有二进制: $(date)"
 fi
-nohup ./api-pack-new > ./nohup.out 2>&1 &
+# api-pack 由 systemd 托管 (CPUQuota=50%), 见 /etc/systemd/system/api-pack.service; 失败回退 nohup
+if ! systemctl restart api-pack; then
+  nohup ./api-pack-new >> ./nohup.out 2>&1 &
+fi
 
 # twitter-pic: vps 不提供 twitter 能力(由 bwh 承担), 保持注释
 #cd ~/twitter
