@@ -74,13 +74,18 @@ cp -f ~/script/vps/upload.py /root/upload.py
 
 # 6. MariaDB：shijima 库与 kaban 用户（backup.sh / shijima 用）
 systemctl enable --now mariadb
-mysql <<'SQL'
+KABAN_PWD="$(cat /root/.mariadb_backup_pwd 2>/dev/null)"
+if [ -n "$KABAN_PWD" ]; then
+mysql <<SQL
 CREATE DATABASE IF NOT EXISTS shijima CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'kaban'@'localhost' IDENTIFIED BY '__REDACTED__';
-ALTER USER 'kaban'@'localhost' IDENTIFIED BY '__REDACTED__';
+CREATE USER IF NOT EXISTS 'kaban'@'localhost' IDENTIFIED BY '${KABAN_PWD}';
+ALTER USER 'kaban'@'localhost' IDENTIFIED BY '${KABAN_PWD}';
 GRANT ALL PRIVILEGES ON shijima.* TO 'kaban'@'localhost';
 FLUSH PRIVILEGES;
 SQL
+else
+    echo "WARN: /root/.mariadb_backup_pwd 缺失，跳过 kaban 用户初始化"
+fi
 
 # 7. 从 GitHub Release 下载二进制（api-pack / azure-go，直连；失败不中断，保留现有二进制）
 cd ~

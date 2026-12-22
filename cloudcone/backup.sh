@@ -14,8 +14,8 @@ fi
 
 # MariaDB 仅在运行中时执行 dump，避免未启用时生成 0 字节文件覆盖 R2 备份
 if command -v mariadb-dump >/dev/null 2>&1 && systemctl is-active --quiet mariadb 2>/dev/null; then
-  export MYSQL_PWD='__REDACTED__'
-  if mariadb-dump -h localhost -P 3306 -u kaban shijima > shijima.sql && [ -s shijima.sql ]; then
+  MYSQL_PWD="$(cat /root/.mariadb_backup_pwd 2>/dev/null)"
+  if [ -n "$MYSQL_PWD" ] && mariadb-dump -h localhost -P 3306 -u kaban shijima > shijima.sql && [ -s shijima.sql ]; then
     tar -zcf "shijima.sql.$(date +%F).tar.gz" shijima.sql
     rclone copy shijima.sql r2:bak/shijima/
     rclone copy "shijima.sql.$(date +%F).tar.gz" r2:bak/shijima/

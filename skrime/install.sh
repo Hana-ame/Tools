@@ -215,8 +215,8 @@ systemctl disable --now mariadb 2>/dev/null || true
 # systemctl enable --now mariadb
 # mysql <<'SQL'
 # CREATE DATABASE IF NOT EXISTS shijima CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-# CREATE USER IF NOT EXISTS 'kaban'@'localhost' IDENTIFIED BY '__REDACTED__';
-# ALTER USER 'kaban'@'localhost' IDENTIFIED BY '__REDACTED__';
+# CREATE USER IF NOT EXISTS 'kaban'@'localhost' IDENTIFIED BY '${KABAN_PWD}';
+# ALTER USER 'kaban'@'localhost' IDENTIFIED BY '${KABAN_PWD}';
 # GRANT ALL PRIVILEGES ON shijima.* TO 'kaban'@'localhost';
 # FLUSH PRIVILEGES;
 # SQL
