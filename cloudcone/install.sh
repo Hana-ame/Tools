@@ -50,6 +50,33 @@ cd ~;
 apt update -y && apt upgrade -y
 apt install socat -y
 
+# uniohost WireGuard IPv6 transit (/56 2a0c:b641:f7c:f100::/56; 隧道地址 2a0c:b641:f7d:1fe::2/64, 网关 2a0c:b641:f7d:1fe::1)
+# 配置来自 uniohost 面板 link 259 (dus1); 私钥不入库, 只放 /root/.env 的 UNIOHOST_PRIVATE_KEY。
+# 面板写的是 MTU 1420, 但本机 eth0 mtu=1350(startup.sh), WG over IPv4 开销 60 -> 1290, 取 1280。
+apt install wireguard-tools -y
+if [ ! -f /etc/wireguard/uniohost.conf ] && [ -n "${UNIOHOST_PRIVATE_KEY:-}" ]; then
+    mkdir -p /etc/wireguard
+    ( umask 077; cat > /etc/wireguard/uniohost.conf <<EOF
+[Interface]
+PrivateKey = ${UNIOHOST_PRIVATE_KEY}
+Address = 2a0c:b641:f7d:1fe::2/64, 2a0c:b641:f7c:f100::1/128
+MTU = 1280
+PostUp = ip -6 addr change 2a0c:b641:f7d:1fe::2/64 dev %i preferred_lft 0; ip -6 route add unreachable 2a0c:b641:f7c:f100::/56
+PostDown = ip -6 route del unreachable 2a0c:b641:f7c:f100::/56
+
+[Peer]
+PublicKey = v5wNGSIPERxKxUfeUBI5SAiv2S7f5EF4j8MIjhpmnQE=
+Endpoint = 194.28.99.217:51259
+AllowedIPs = ::/0
+PersistentKeepalive = 25
+EOF
+    )
+fi
+if [ -f /etc/wireguard/uniohost.conf ]; then
+    chmod 600 /etc/wireguard/uniohost.conf
+    systemctl enable --now wg-quick@uniohost
+fi
+
 # acme.sh
 curl https://get.acme.sh | sh -s email=luminovoez@gmail.com
 alias acme.sh="/root/.acme.sh/acme.sh"

@@ -14,13 +14,16 @@ for _i in $(seq 1 60); do
 done
 
 # 没写内容。
+set -a
+source /root/.env
+set +a
 source ~/script/cloudcone/backup.sh
 
 systemctl start mariadb
 systemctl start nginx
 systemctl start sshd
 
-# source ~/script/cloudcone/net6.sh
+source ~/script/cloudcone/net6.sh  # uniohost WireGuard IPv6 transit (/etc/wireguard/uniohost.conf)
 
 # exhentai
 git clone --depth 1 --branch master https://github.com/Hana-ame/api-pack.git temp-repo
