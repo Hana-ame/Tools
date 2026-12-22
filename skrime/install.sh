@@ -235,7 +235,11 @@ chmod +x ~/azure/azure.bin
 
 # 9. 开机启动：@reboot 跑 skrime/startup.sh（不注入 HTTP_PROXY；startup.sh 会确保 wireproxy 就绪后再访问 GitHub，
 #    失败时回退现有二进制）
-NEW_JOB="@reboot sleep 60; ~/script/skrime/startup.sh"
+NEW_JOB="@reboot ~/script/skrime/startup.sh"
 (crontab -l 2>/dev/null | grep -vF "~/script/skrime/startup.sh" || true; echo "$NEW_JOB") | crontab -
+
+# 10. 每日定时重启：北京时间 04:25（服务器时区 UTC，对应 20:25）；reboot.sh 先上传日志到 R2 再重启
+REBOOT_JOB="25 20 * * * /root/script/skrime/reboot.sh"
+(crontab -l 2>/dev/null | grep -vF "/root/script/skrime/reboot.sh" || true; echo "$REBOOT_JOB") | crontab -
 
 echo "install done. 首次启动可执行: bash ~/script/skrime/startup.sh"
