@@ -42,6 +42,15 @@ echo 'SELECTED_EDITOR="/usr/bin/nano"' > ~/.selected_editor
 NEW_JOB="@reboot sleep 60;~/script/bwh/startup.sh";
 (crontab -l 2>/dev/null | grep -vF "$NEW_JOB"; echo "$NEW_JOB") | crontab -;
 
+# 每日备份：twitter.db sqlite 快照等 -> R2（03:30 服务器本地时间；幂等注册）
+BACKUP_JOB="30 3 * * * /root/script/bwh/backup.sh >> /root/script/bwh/backup.log 2>&1"
+if crontab -l 2>/dev/null | grep -qF "$BACKUP_JOB"; then
+    echo "cron: bwh 每日备份任务已存在"
+else
+    (crontab -l 2>/dev/null | grep -vF "/root/script/bwh/backup.sh" || true; echo "$BACKUP_JOB") | crontab -
+    echo "cron: 已加入 bwh 每日备份任务"
+fi
+
 
 # 关闭交换文件
 sudo swapoff /swap

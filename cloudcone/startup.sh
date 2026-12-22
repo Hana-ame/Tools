@@ -17,7 +17,6 @@ done
 set -a
 source /root/.env
 set +a
-source ~/script/cloudcone/backup.sh
 
 systemctl start mariadb
 systemctl start nginx
@@ -78,3 +77,7 @@ fi
 cd ~/script/ && timeout 120 git pull;
 
 cd /etc/nginx && GIT_MERGE_AUTOEDIT=no timeout 120 git merge -X theirs origin/cloudcone --quiet
+
+# 备份（参考 vps/startup.sh，在开机流程里执行；脚本见 cloudcone/backup.sh）
+~/script/cloudcone/backup.sh
+
