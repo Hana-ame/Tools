@@ -175,6 +175,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
+Environment=GOMEMLIMIT=32MiB
 ExecStart=/usr/local/bin/wireproxy -c /etc/wireproxy/wireproxy.conf
 Restart=on-failure
 RestartSec=5
