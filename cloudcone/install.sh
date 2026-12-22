@@ -79,6 +79,69 @@ if [ -f /etc/wireguard/uniohost.conf ]; then
     systemctl enable --now wg-quick@uniohost
 fi
 
+# WireProxy + WARP (轻量本地 socks5h/http 代理: 127.0.0.1:40000 / 127.0.0.1:40001, 用户态 WireGuard, 不改路由)
+# cloudcone 有 IPv4 出口, Endpoint 用 WARP 的 IPv4 地址 162.159.192.1:2408 (IPv6 endpoint 在本机握手不通)
+ARCH=$(uname -m)
+case "$ARCH" in
+    x86_64)  GO_ARCH="amd64" ;;
+    aarch64) GO_ARCH="arm64" ;;
+    *) echo "ERROR: unsupported arch: $ARCH"; exit 1 ;;
+esac
+if [ ! -x /usr/local/bin/wgcf ]; then
+    WGCF_TAG=$(curl -fsSL -I -o /dev/null -w '%{url_effective}' https://github.com/ViRb3/wgcf/releases/latest | sed 's|.*/||')
+    curl -fsSL "https://github.com/ViRb3/wgcf/releases/download/${WGCF_TAG}/wgcf_${WGCF_TAG#v}_linux_${GO_ARCH}" -o /usr/local/bin/wgcf
+    chmod +x /usr/local/bin/wgcf
+fi
+if [ ! -x /usr/local/bin/wireproxy ]; then
+    WP_TAG=$(curl -fsSL -I -o /dev/null -w '%{url_effective}' https://github.com/windtf/wireproxy/releases/latest | sed 's|.*/||')
+    curl -fsSL "https://github.com/windtf/wireproxy/releases/download/${WP_TAG}/wireproxy_linux_${GO_ARCH}.tar.gz" | tar -xz -C /usr/local/bin wireproxy
+    chmod +x /usr/local/bin/wireproxy
+fi
+mkdir -p /etc/wireproxy && chmod 700 /etc/wireproxy
+cd /etc/wireproxy
+if [ ! -f /etc/wireproxy/wgcf-account.toml ]; then
+    wgcf register --accept-tos
+fi
+if [ ! -f /etc/wireproxy/wgcf-profile.conf ]; then
+    wgcf generate
+fi
+sed -i 's|^Endpoint = .*|Endpoint = 162.159.192.1:2408|' /etc/wireproxy/wgcf-profile.conf
+chmod 600 /etc/wireproxy/wgcf-account.toml /etc/wireproxy/wgcf-profile.conf
+cd ~
+cat > /etc/wireproxy/wireproxy.conf <<'WPCONF'
+WGConfig = /etc/wireproxy/wgcf-profile.conf
+
+[Socks5]
+BindAddress = 127.0.0.1:40000
+
+[http]
+BindAddress = 127.0.0.1:40001
+WPCONF
+chmod 600 /etc/wireproxy/wireproxy.conf
+cat > /etc/systemd/system/wireproxy.service <<'UNIT'
+[Unit]
+Description=WireProxy WARP Local Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=GOMEMLIMIT=32MiB
+ExecStart=/usr/local/bin/wireproxy -c /etc/wireproxy/wireproxy.conf
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now wireproxy
+for i in $(seq 1 20); do
+    curl -fsSL --max-time 3 -x socks5h://127.0.0.1:40000 https://api.github.com/zen >/dev/null 2>&1 && break
+    sleep 1
+done
+echo "wireproxy: $(systemctl is-active wireproxy 2>/dev/null || echo unknown)"
+
 # acme.sh
 curl https://get.acme.sh | sh -s email=luminovoez@gmail.com
 alias acme.sh="/root/.acme.sh/acme.sh"

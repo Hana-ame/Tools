@@ -25,6 +25,11 @@ systemctl start sshd
 
 source ~/script/cloudcone/net6.sh  # uniohost WireGuard IPv6 transit (/etc/wireguard/uniohost.conf)
 
+# WireProxy (WARP): 本地 socks5h 127.0.0.1:40000 / http 127.0.0.1:40001, 不改路由
+if ! systemctl is-active --quiet wireproxy; then
+  systemctl start wireproxy 2>/dev/null || true
+fi
+
 # exhentai
 git clone --depth 1 --branch master https://github.com/Hana-ame/api-pack.git temp-repo
 rm -rf ~/exhentai
