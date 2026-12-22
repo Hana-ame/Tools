@@ -5,16 +5,6 @@ journalctl --vacuum-time=2d
 exec >> /root/startup.log 2>&1
 echo "=== startup.sh start: $(date) ==="
 
-# 每日定时重启（北京时间 04:25 = 服务器时区 UTC 20:25，运行 reboot.sh 先传日志到 R2 再重启）
-# 幂等自愈: 旧机器安装时 install.sh 没写过这条, 每次开机确保 crontab 里存在
-REBOOT_JOB="25 20 * * * /root/script/skrime/reboot.sh"
-if crontab -l 2>/dev/null | grep -qF "$REBOOT_JOB"; then
-  echo "cron: 每日定时重启任务已存在 ($(date))"
-else
-  (crontab -l 2>/dev/null | grep -vF "/root/script/skrime/reboot.sh" || true; echo "$REBOOT_JOB") | crontab -
-  echo "cron: 已补加每日定时重启任务: $REBOOT_JOB ($(date))"
-fi
-
 # v2ray / shijima / mariadb: vps 上暂不启用，已移除启动项
 # net6.sh 已废弃，不再执行（纯 IPv6 直连，无隧道配置需要清理）
 
