@@ -40,7 +40,7 @@ if [ -d ~/azure ]; then
 fi
 
 if command -v mariadb-dump >/dev/null 2>&1 && systemctl is-active --quiet mariadb 2>/dev/null; then
-  MYSQL_PWD="$(cat /root/.mariadb_backup_pwd 2>/dev/null)"
+  export MYSQL_PWD="$(cat /root/.mariadb_backup_pwd 2>/dev/null)"
   cd ~
   if [ -n "$MYSQL_PWD" ] && mariadb-dump -h localhost -P 3306 -u kaban shijima > shijima.sql && [ -s shijima.sql ]; then
     tar -zcf "shijima.sql.$(date +%F).tar.gz" shijima.sql
