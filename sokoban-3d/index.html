@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D 推箱子 (Three.js)</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
+  <style>
+:root { --primary:#4f46e5; --primary-hover:#4338ca; --bg:#f5f7fb; --card:#ffffff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; --ok:#16a34a; }
+* { box-sizing:border-box; margin:0; }
+body { font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:20px 16px 48px; }
+.wrap { max-width:960px; margin:0 auto; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+.back-link { display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-size:0.9rem; font-weight:500; padding:6px 12px; border-radius:999px; background:#fff; border:1px solid var(--border); }
+.back-link:hover { color:var(--primary); border-color:#c7d2fe; }
+.card { background:var(--card); border-radius:20px; border:1px solid var(--border); box-shadow:0 10px 25px -10px rgba(15,23,42,0.08); padding:24px; margin-bottom:16px; }
+h1 { font-size:1.4rem; margin-bottom:4px; }
+.sub { color:var(--muted); font-size:0.88rem; margin-bottom:16px; }
+label { display:block; font-size:0.8rem; font-weight:600; color:var(--muted); margin-bottom:6px; }
+input[type="text"],input[type="url"],input[type="number"],input[type="password"],textarea,select { width:100%; padding:10px 14px; border:1px solid #cbd5e1; border-radius:12px; font-size:0.92rem; background:#fff; color:var(--text); outline:none; }
+input:focus,textarea:focus,select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 16px; border-radius:10px; border:1px solid transparent; font-size:0.88rem; font-weight:600; cursor:pointer; transition:all 0.15s; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-hover); }
+.btn-secondary { background:#f1f5f9; color:var(--text); border-color:var(--border); }
+.btn-secondary:hover { background:#e2e8f0; }
+.btn-danger { background:#fef2f2; color:var(--danger); border-color:#fecaca; }
+.btn-danger:hover { background:#fee2e2; }
+.btn:disabled { opacity:0.45; cursor:not-allowed; }
+.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+.alert { padding:10px 14px; border-radius:10px; font-size:0.86rem; margin-top:10px; }
+.alert-err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+.alert-ok { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <h1>📦 3D 推箱子 (Three.js)</h1>
+          <p class="sub" style="margin:0;">WASD / 方向键或下方按钮移动 · <span id="steps">步数: 0</span> <span id="winBadge" style="display:none;color:#16a34a;font-weight:700;">🎉 通关成功！</span></p>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" id="undoBtn">撤销</button>
+          <button class="btn btn-primary" id="resetBtn">重置</button>
+        </div>
+      </div>
+      <div id="canvasBox" style="width:100%;height:420px;border-radius:14px;overflow:hidden;background:#1e293b;"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,52px);gap:8px;justify-content:center;margin-top:14px;">
+        <div></div><button class="btn btn-secondary" id="upBtn">↑</button><div></div>
+        <button class="btn btn-secondary" id="leftBtn">←</button><button class="btn btn-secondary" id="downBtn">↓</button><button class="btn btn-secondary" id="rightBtn">→</button>
+      </div>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    const LEVEL = [[1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,0,3,4,2,0,0,1],[1,0,0,1,4,3,0,1],[1,1,1,1,1,1,1,1]];
+    const TILE = 40;
+    let state, history = [];
+
+    function initState() {
+      const s = { player: {x:1,y:1}, boxes: [], walls: [], targets: [] };
+      LEVEL.forEach((row, y) => row.forEach((c, x) => {
+        if (c === 1) s.walls.push({x,y});
+        else if (c === 2) s.player = {x,y};
+        else if (c === 3) s.targets.push({x,y});
+        else if (c === 4) s.boxes.push({x,y});
+      }));
+      return s;
+    }
+
+    const box = document.getElementById('canvasBox');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#1e293b');
+    const w = box.clientWidth, h = box.clientHeight;
+    const bw = LEVEL[0].length * TILE, bh = LEVEL.length * TILE;
+    const camera = new THREE.OrthographicCamera(-w/2, w/2, h/2, -h/2, 1, 1000);
+    camera.position.set(bw/2 - TILE/2, 220, bh/2 - TILE/2);
+    camera.lookAt(bw/2 - TILE/2, 0, bh/2 - TILE/2);
+    camera.zoom = Math.min(w / bw, h / bh) * 0.78;
+    camera.updateProjectionMatrix();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(w, h);
+    box.appendChild(renderer.domElement);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(60, 120, 80); scene.add(dl);
+    const group = new THREE.Group(); scene.add(group);
+
+    function draw() {
+      while (group.children.length) {
+        const c = group.children[0]; group.remove(c); c.geometry?.dispose(); c.material?.dispose();
+      }
+      state.walls.forEach((p) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(TILE*0.95, TILE*0.6, TILE*0.95), new THREE.MeshPhongMaterial({ color: '#64748b' }));
+        m.position.set(p.x*TILE, TILE*0.3, p.y*TILE); group.add(m);
+      });
+      state.targets.forEach((p) => {
+        const m = new THREE.Mesh(new THREE.RingGeometry(TILE*0.22, TILE*0.36, 32), new THREE.MeshBasicMaterial({ color: '#f43f5e', side: THREE.DoubleSide }));
+        m.rotation.x = -Math.PI/2; m.position.set(p.x*TILE, 1, p.y*TILE); group.add(m);
+      });
+      state.boxes.forEach((p) => {
+        const onT = state.targets.some((t) => t.x === p.x && t.y === p.y);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(TILE*0.78, TILE*0.78, TILE*0.78), new THREE.MeshPhongMaterial({ color: onT ? '#22c55e' : '#eab308' }));
+        m.position.set(p.x*TILE, TILE*0.4, p.y*TILE); group.add(m);
+      });
+      const pm = new THREE.Mesh(new THREE.SphereGeometry(TILE*0.35, 24, 24), new THREE.MeshPhongMaterial({ color: '#38bdf8' }));
+      pm.position.set(state.player.x*TILE, TILE*0.38, state.player.y*TILE); group.add(pm);
+      document.getElementById('steps').textContent = `步数: ${history.length}`;
+      const won = state.targets.every((t) => state.boxes.some((b) => b.x === t.x && b.y === t.y));
+      document.getElementById('winBadge').style.display = won ? 'inline' : 'none';
+      renderer.render(scene, camera);
+    }
+
+    function move(dx, dy) {
+      const nx = state.player.x + dx, ny = state.player.y + dy;
+      if (state.walls.some((p) => p.x === nx && p.y === ny)) return;
+      const bi = state.boxes.findIndex((b) => b.x === nx && b.y === ny);
+      if (bi !== -1) {
+        const bnx = nx + dx, bny = ny + dy;
+        if (state.walls.some((p) => p.x === bnx && p.y === bny) || state.boxes.some((b) => b.x === bnx && b.y === bny)) return;
+        history.push(JSON.parse(JSON.stringify(state)));
+        state.boxes[bi] = { x: bnx, y: bny };
+      } else {
+        history.push(JSON.parse(JSON.stringify(state)));
+      }
+      state.player = { x: nx, y: ny };
+      draw();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w') move(0, -1);
+      else if (e.key === 'ArrowDown' || e.key === 's') move(0, 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'a') move(-1, 0);
+      else if (e.key === 'ArrowRight' || e.key === 'd') move(1, 0);
+    });
+    document.getElementById('upBtn').onclick = () => move(0, -1);
+    document.getElementById('downBtn').onclick = () => move(0, 1);
+    document.getElementById('leftBtn').onclick = () => move(-1, 0);
+    document.getElementById('rightBtn').onclick = () => move(1, 0);
+    document.getElementById('undoBtn').onclick = () => { if (history.length) { state = history.pop(); draw(); } };
+    document.getElementById('resetBtn').onclick = () => { state = initState(); history = []; draw(); };
+
+    state = initState();
+    draw();
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

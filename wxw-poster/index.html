@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mastodon 跨站发帖器 (WXW)</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  
+  <style>
+:root { --primary:#4f46e5; --primary-hover:#4338ca; --bg:#f5f7fb; --card:#ffffff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; --ok:#16a34a; }
+* { box-sizing:border-box; margin:0; }
+body { font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:20px 16px 48px; }
+.wrap { max-width:960px; margin:0 auto; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+.back-link { display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-size:0.9rem; font-weight:500; padding:6px 12px; border-radius:999px; background:#fff; border:1px solid var(--border); }
+.back-link:hover { color:var(--primary); border-color:#c7d2fe; }
+.card { background:var(--card); border-radius:20px; border:1px solid var(--border); box-shadow:0 10px 25px -10px rgba(15,23,42,0.08); padding:24px; margin-bottom:16px; }
+h1 { font-size:1.4rem; margin-bottom:4px; }
+.sub { color:var(--muted); font-size:0.88rem; margin-bottom:16px; }
+label { display:block; font-size:0.8rem; font-weight:600; color:var(--muted); margin-bottom:6px; }
+input[type="text"],input[type="url"],input[type="number"],input[type="password"],textarea,select { width:100%; padding:10px 14px; border:1px solid #cbd5e1; border-radius:12px; font-size:0.92rem; background:#fff; color:var(--text); outline:none; }
+input:focus,textarea:focus,select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 16px; border-radius:10px; border:1px solid transparent; font-size:0.88rem; font-weight:600; cursor:pointer; transition:all 0.15s; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-hover); }
+.btn-secondary { background:#f1f5f9; color:var(--text); border-color:var(--border); }
+.btn-secondary:hover { background:#e2e8f0; }
+.btn-danger { background:#fef2f2; color:var(--danger); border-color:#fecaca; }
+.btn-danger:hover { background:#fee2e2; }
+.btn:disabled { opacity:0.45; cursor:not-allowed; }
+.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+.alert { padding:10px 14px; border-radius:10px; font-size:0.86rem; margin-top:10px; }
+.alert-err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+.alert-ok { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card" id="posterCard">
+      <h1>🐘 Mastodon 跨站发帖器 (WXW)</h1>
+      <p class="sub">支持 Ctrl+V 粘贴图片上传、媒体管理与可见性配置（Token 仅保存在本地 localStorage）</p>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><label>实例域名</label><input type="text" id="host" class="mono" placeholder="mstdn.jp"></div>
+        <div><label>Access Token</label><input type="password" id="token" class="mono" placeholder="Bearer Token"></div>
+        <div><label>内容警告 CW（可选）</label><input type="text" id="cw" placeholder="Spoiler Text"></div>
+        <div>
+          <label>可见性与敏感标记</label>
+          <div class="row">
+            <select id="vis" style="flex:1;">
+              <option value="public">公开 (public)</option>
+              <option value="unlisted">不公开显示 (unlisted)</option>
+              <option value="private">仅关注者 (private)</option>
+              <option value="direct">私信 (direct)</option>
+            </select>
+            <label style="display:inline-flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="sens"> 敏感</label>
+          </div>
+        </div>
+      </div>
+      <textarea id="status" rows="5" placeholder="输入嘟文内容（可直接 Ctrl+V 粘贴图片上传）..." style="margin-bottom:12px;"></textarea>
+      <div id="mediaList" class="row" style="margin-bottom:12px;"></div>
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <input type="file" id="mediaInput" accept="image/*" style="display:none;">
+          <button class="btn btn-secondary" id="uploadBtn">🖼️ 上传图片</button>
+        </div>
+        <button class="btn btn-primary" id="postBtn">发布嘟文</button>
+      </div>
+      <div id="msgBox"></div>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    const cfg = JSON.parse(localStorage.getItem('mastodon') || '{"host":"","access_token":"","sensitive":false,"spoiler_text":"","visibility":"public"}');
+    const hostEl = document.getElementById('host');
+    const tokenEl = document.getElementById('token');
+    const cwEl = document.getElementById('cw');
+    const visEl = document.getElementById('vis');
+    const sensEl = document.getElementById('sens');
+    const statusEl = document.getElementById('status');
+    const mediaList = document.getElementById('mediaList');
+    const msgBox = document.getElementById('msgBox');
+    let media = [];
+
+    hostEl.value = cfg.host || '';
+    tokenEl.value = cfg.access_token || '';
+    cwEl.value = cfg.spoiler_text || '';
+    visEl.value = cfg.visibility || 'public';
+    sensEl.checked = Boolean(cfg.sensitive);
+
+    function saveCfg() {
+      localStorage.setItem('mastodon', JSON.stringify({
+        host: hostEl.value.trim(), access_token: tokenEl.value.trim(),
+        spoiler_text: cwEl.value, visibility: visEl.value, sensitive: sensEl.checked
+      }));
+    }
+    [hostEl, tokenEl, cwEl, visEl, sensEl].forEach((el) => el.addEventListener('change', saveCfg));
+
+    function renderMedia() {
+      mediaList.innerHTML = '';
+      media.forEach((m) => {
+        const box = document.createElement('div');
+        box.style.cssText = 'position:relative;';
+        box.innerHTML = `<img src="${m.preview_url}" style="height:88px;border-radius:10px;border:1px solid var(--border);"><button class="btn btn-danger" style="position:absolute;top:-6px;right:-6px;padding:2px 6px;border-radius:999px;font-size:0.7rem;">×</button>`;
+        box.querySelector('button').onclick = () => { media = media.filter((x) => x.id !== m.id); renderMedia(); };
+        mediaList.appendChild(box);
+      });
+    }
+
+    async function uploadFile(file) {
+      saveCfg();
+      if (!hostEl.value.trim() || !tokenEl.value.trim()) {
+        msgBox.innerHTML = '<div class="alert alert-err">请先填写实例域名与 Access Token</div>';
+        return;
+      }
+      msgBox.innerHTML = '<div class="alert">正在上传媒体...</div>';
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const r = await fetch('https://ex.moonchan.xyz/api/v2/media', {
+          method: 'POST', credentials: 'include',
+          headers: { 'X-Scheme': 'https', 'X-Host': hostEl.value.trim(), 'X-Referer': `https://${hostEl.value.trim()}/`, Authorization: `Bearer ${tokenEl.value.trim()}` },
+          body: fd
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        media.push(d);
+        renderMedia();
+        msgBox.innerHTML = '<div class="alert alert-ok">媒体上传成功</div>';
+      } catch (e) {
+        msgBox.innerHTML = `<div class="alert alert-err">上传失败: ${e.message || e}</div>`;
+      }
+    }
+
+    document.getElementById('uploadBtn').onclick = () => document.getElementById('mediaInput').click();
+    document.getElementById('mediaInput').onchange = (e) => { if (e.target.files?.[0]) uploadFile(e.target.files[0]); e.target.value = ''; };
+    document.getElementById('posterCard').addEventListener('paste', (e) => {
+      for (const item of Array.from(e.clipboardData?.items || [])) {
+        if (item.kind === 'file') { const f = item.getAsFile(); if (f) uploadFile(f); }
+      }
+    });
+
+    document.getElementById('postBtn').onclick = async () => {
+      saveCfg();
+      if (!hostEl.value.trim() || !tokenEl.value.trim()) {
+        msgBox.innerHTML = '<div class="alert alert-err">请先填写实例域名与 Access Token</div>';
+        return;
+      }
+      msgBox.innerHTML = '<div class="alert">正在发布...</div>';
+      try {
+        const r = await fetch('https://ex.moonchan.xyz/api/v1/statuses', {
+          method: 'POST',
+          headers: { 'X-Scheme': 'https', 'X-Host': hostEl.value.trim(), 'X-Referer': `https://${hostEl.value.trim()}/`, 'Content-Type': 'application/json', Authorization: `Bearer ${tokenEl.value.trim()}` },
+          body: JSON.stringify({ status: statusEl.value, media_ids: media.map((m) => m.id), sensitive: sensEl.checked, spoiler_text: cwEl.value, visibility: visEl.value, language: 'zh' })
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        statusEl.value = ''; media = []; renderMedia();
+        msgBox.innerHTML = '<div class="alert alert-ok">发布成功！</div>';
+      } catch (e) {
+        msgBox.innerHTML = `<div class="alert alert-err">发布失败: ${e.message || e}</div>`;
+      }
+    };
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ex 镜像连续阅读器</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  
+  <style>
+:root { --primary:#4f46e5; --primary-hover:#4338ca; --bg:#f5f7fb; --card:#ffffff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; --ok:#16a34a; }
+* { box-sizing:border-box; margin:0; }
+body { font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:20px 16px 48px; }
+.wrap { max-width:960px; margin:0 auto; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+.back-link { display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-size:0.9rem; font-weight:500; padding:6px 12px; border-radius:999px; background:#fff; border:1px solid var(--border); }
+.back-link:hover { color:var(--primary); border-color:#c7d2fe; }
+.card { background:var(--card); border-radius:20px; border:1px solid var(--border); box-shadow:0 10px 25px -10px rgba(15,23,42,0.08); padding:24px; margin-bottom:16px; }
+h1 { font-size:1.4rem; margin-bottom:4px; }
+.sub { color:var(--muted); font-size:0.88rem; margin-bottom:16px; }
+label { display:block; font-size:0.8rem; font-weight:600; color:var(--muted); margin-bottom:6px; }
+input[type="text"],input[type="url"],input[type="number"],input[type="password"],textarea,select { width:100%; padding:10px 14px; border:1px solid #cbd5e1; border-radius:12px; font-size:0.92rem; background:#fff; color:var(--text); outline:none; }
+input:focus,textarea:focus,select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 16px; border-radius:10px; border:1px solid transparent; font-size:0.88rem; font-weight:600; cursor:pointer; transition:all 0.15s; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-hover); }
+.btn-secondary { background:#f1f5f9; color:var(--text); border-color:var(--border); }
+.btn-secondary:hover { background:#e2e8f0; }
+.btn-danger { background:#fef2f2; color:var(--danger); border-color:#fecaca; }
+.btn-danger:hover { background:#fee2e2; }
+.btn:disabled { opacity:0.45; cursor:not-allowed; }
+.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+.alert { padding:10px 14px; border-radius:10px; font-size:0.86rem; margin-top:10px; }
+.alert-err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+.alert-ok { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card">
+      <h1>📖 Ex 镜像连续阅读器</h1>
+      <div class="row" style="margin-bottom:12px;">
+        <input type="text" id="host" class="mono" value="https://ehwv.moonchan.xyz" style="width:240px;">
+        <input type="text" id="path" class="mono" style="flex:1;" placeholder="/s/xxxxxxxxxx/123456-1">
+        <button class="btn btn-primary" id="loadBtn">加载</button>
+      </div>
+      <div class="row" id="widthBtns">
+        <span style="font-size:0.8rem;color:#64748b;">阅读宽度:</span>
+        <button class="btn btn-secondary" data-w="100%">Auto</button>
+        <button class="btn btn-secondary" data-w="540px">SM</button>
+        <button class="btn btn-primary" data-w="780px">LG</button>
+        <button class="btn btn-secondary" data-w="1080px">XL</button>
+      </div>
+      <div id="errBox" class="alert alert-err" style="display:none;"></div>
+    </div>
+    <div id="stage" style="margin:0 auto;max-width:780px;text-align:center;">
+      <img id="imgEl" style="display:none;width:100%;height:auto;border-radius:14px;border:1px solid var(--border);margin-bottom:12px;">
+      <button id="nextBtn" class="btn btn-primary" style="display:none;">下一页 →</button>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    let nextPath = '', fallbackPath = '', retries = 0;
+    const hostEl = document.getElementById('host');
+    const pathEl = document.getElementById('path');
+    const errBox = document.getElementById('errBox');
+    const imgEl = document.getElementById('imgEl');
+    const nextBtn = document.getElementById('nextBtn');
+
+    async function loadPage(p) {
+      if (!p) return;
+      errBox.style.display = 'none';
+      nextBtn.style.display = 'none';
+      const host = hostEl.value.replace(/\/$/, '');
+      try {
+        const r = await fetch(host + p);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+        const img = doc.getElementById('img');
+        if (!img?.src) throw new Error('未找到 #img 元素');
+        imgEl.src = img.src;
+        imgEl.style.display = 'block';
+        const n = doc.getElementById('next');
+        nextPath = n?.href ? new URL(n.href).pathname : '';
+        nextBtn.style.display = nextPath ? 'inline-flex' : 'none';
+        const fail = doc.getElementById('loadfail');
+        const m = (fail?.getAttribute('onclick') || '').match(/nl\(['"]([^'"]+)['"]\)/);
+        if (m) { const u = new URL(p, host); u.searchParams.set('nl', m[1]); fallbackPath = u.pathname + u.search; }
+        else fallbackPath = '';
+      } catch (e) {
+        errBox.textContent = e.message || String(e);
+        errBox.style.display = 'block';
+      }
+    }
+
+    imgEl.onerror = () => {
+      if (retries < 5 && fallbackPath) { retries += 1; loadPage(fallbackPath); }
+      else { errBox.textContent = '图片加载失败（已达 5 次重试上限）'; errBox.style.display = 'block'; }
+    };
+    document.getElementById('loadBtn').onclick = () => { retries = 0; loadPage(pathEl.value.trim()); };
+    nextBtn.onclick = () => { retries = 0; pathEl.value = nextPath; loadPage(nextPath); };
+    document.querySelectorAll('#widthBtns button').forEach((b) => {
+      b.onclick = () => {
+        document.getElementById('stage').style.maxWidth = b.dataset.w;
+        document.querySelectorAll('#widthBtns button').forEach((x) => x.className = x === b ? 'btn btn-primary' : 'btn btn-secondary');
+      };
+    });
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

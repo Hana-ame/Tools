@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LaTeX 定界符转换 & 预览</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  
+    <script>
+      window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] } };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+  <style>
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #dc2626;
+  --ok: #16a34a;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; padding: 20px 16px 48px;
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; color: var(--muted); font-size: 0.9rem; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border);
+}
+.back-link:hover { color: var(--primary); border-color: #c7d2fe; }
+.card {
+  background: var(--card); border-radius: 20px; border: 1px solid var(--border);
+  box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.08);
+  padding: 24px; margin-bottom: 16px;
+}
+h1 { font-size: 1.4rem; margin-bottom: 4px; }
+.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+input[type="text"], input[type="url"], input[type="number"], input[type="password"], textarea, select {
+  width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 12px;
+  font-size: 0.92rem; background: #fff; color: var(--text); outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 16px; border-radius: 10px; border: 1px solid transparent;
+  font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: #f1f5f9; color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+.btn-danger:hover { background: #fee2e2; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.alert { padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; margin-top: 10px; }
+.alert-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.alert-ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+        <div>
+          <h1>∑ LaTeX 定界符转换 & 实时预览</h1>
+          <p class="sub" style="margin:0;">批量转换 $ / $$ / \[...\] 格式，并基于 MathJax 3 实时渲染</p>
+        </div>
+        <div class="row">
+          <select id="modeSel" style="width:auto;">
+            <option value="double">统一转为 $$...$$</option>
+            <option value="single">统一转为 $...$</option>
+            <option value="bracket">转为 \(...\) / \[...\]</option>
+          </select>
+          <button class="btn btn-primary" id="copyBtn">复制转换结果</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>原始输入</label>
+          <textarea id="src" rows="9" class="mono">欧拉公式：$e^{i\pi} + 1 = 0$
+
+块级公式：
+\[\int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi}\]</textarea>
+        </div>
+        <div>
+          <label>转换结果（只读）</label>
+          <textarea id="dst" rows="9" class="mono" readonly style="background:#f8fafc;"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <label>MathJax 3 实时渲染预览</label>
+        <div id="preview" style="padding:16px;min-height:110px;border-radius:12px;background:#f8fafc;border:1px solid var(--border);white-space:pre-wrap;line-height:1.7;"></div>
+      </div>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    const src = document.getElementById('src');
+    const dst = document.getElementById('dst');
+    const modeSel = document.getElementById('modeSel');
+    const preview = document.getElementById('preview');
+
+    function convert(input, mode) {
+      const norm = input
+        .replace(/\\\[([\s\S]*?)\\\]/g, (_, a) => `<<<B:${a}>>>`)
+        .replace(/\$\$([\s\S]*?)\$\$/g, (_, a) => `<<<B:${a}>>>`)
+        .replace(/\$([^$\n]+?)\$/g, (_, a) => `<<<I:${a}>>>`);
+      if (mode === 'double') return norm.replace(/<<<[BI]:([\s\S]*?)>>>/g, (_, a) => `$$${a}$$`);
+      if (mode === 'single') return norm.replace(/<<<[BI]:([\s\S]*?)>>>/g, (_, a) => `$${a}$`);
+      return norm.replace(/<<<B:([\s\S]*?)>>>/g, (_, a) => `\\[${a}\\]`).replace(/<<<I:([\s\S]*?)>>>/g, (_, a) => `\\(${a}\\)`);
+    }
+
+    function update() {
+      dst.value = convert(src.value, modeSel.value);
+      preview.textContent = src.value;
+      if (window.MathJax?.typesetPromise) {
+        window.MathJax.typesetPromise([preview]).catch(() => {});
+      }
+    }
+
+    src.oninput = update;
+    modeSel.onchange = update;
+    document.getElementById('copyBtn').onclick = (e) => MoonchanUtils.copyText(dst.value, e.currentTarget);
+    window.addEventListener('load', update);
+    update();
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

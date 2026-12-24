@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文件上传中心</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  
+  <style>
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #dc2626;
+  --ok: #16a34a;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; padding: 20px 16px 48px;
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; color: var(--muted); font-size: 0.9rem; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border);
+}
+.back-link:hover { color: var(--primary); border-color: #c7d2fe; }
+.card {
+  background: var(--card); border-radius: 20px; border: 1px solid var(--border);
+  box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.08);
+  padding: 24px; margin-bottom: 16px;
+}
+h1 { font-size: 1.4rem; margin-bottom: 4px; }
+.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+input[type="text"], input[type="url"], input[type="number"], input[type="password"], textarea, select {
+  width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 12px;
+  font-size: 0.92rem; background: #fff; color: var(--text); outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 16px; border-radius: 10px; border: 1px solid transparent;
+  font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: #f1f5f9; color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+.btn-danger:hover { background: #fee2e2; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.alert { padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; margin-top: 10px; }
+.alert-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.alert-ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:14px;">
+        <div>
+          <h1>☁️ 文件上传中心</h1>
+          <p class="sub" style="margin:0;">整合 1MB 分片上传、WSL 多文件直传与 Chat 嵌入上传页</p>
+        </div>
+        <div class="row" id="tabs">
+          <button class="btn btn-primary" data-tab="chunked">分片上传</button>
+          <button class="btn btn-secondary" data-tab="wsl">WSL 直传</button>
+          <button class="btn btn-secondary" data-tab="iframe">Chat 嵌入页</button>
+        </div>
+      </div>
+
+      <div id="panel-chunked">
+        <input type="file" id="chunkFile" style="margin-bottom:12px;">
+        <div id="chunkInfo" class="sub"></div>
+        <div id="progWrap" style="display:none; margin-bottom:12px;">
+          <div style="height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+            <div id="progBar" style="height:100%;width:0%;background:#4f46e5;transition:width 0.2s;"></div>
+          </div>
+          <div id="progText" style="text-align:right;font-size:0.8rem;color:#64748b;margin-top:4px;">0%</div>
+        </div>
+        <button class="btn btn-primary" id="startChunkBtn">开始分片上传</button>
+        <div id="chunkMsg"></div>
+      </div>
+
+      <div id="panel-wsl" style="display:none;">
+        <input type="file" id="wslFiles" multiple style="margin-bottom:12px;">
+        <div id="wslList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div id="panel-iframe" style="display:none;">
+        <iframe src="https://chat.moonchan.xyz/api/files/upload" style="width:100%;height:65vh;border:1px solid var(--border);border-radius:12px;"></iframe>
+      </div>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    const CHUNK_SIZE = 1024 * 1024;
+    document.querySelectorAll('#tabs button').forEach((btn) => {
+      btn.onclick = () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('#tabs button').forEach((b) => b.className = b === btn ? 'btn btn-primary' : 'btn btn-secondary');
+        ['chunked', 'wsl', 'iframe'].forEach((t) => document.getElementById('panel-' + t).style.display = t === tab ? 'block' : 'none');
+      };
+    });
+
+    const chunkFile = document.getElementById('chunkFile');
+    const chunkInfo = document.getElementById('chunkInfo');
+    const progWrap = document.getElementById('progWrap');
+    const progBar = document.getElementById('progBar');
+    const progText = document.getElementById('progText');
+    const chunkMsg = document.getElementById('chunkMsg');
+
+    chunkFile.onchange = () => {
+      const f = chunkFile.files?.[0];
+      chunkInfo.textContent = f ? `已选择: ${f.name} (${(f.size / 1024 / 1024).toFixed(2)} MB)` : '';
+    };
+
+    document.getElementById('startChunkBtn').onclick = async (e) => {
+      const f = chunkFile.files?.[0];
+      if (!f) { chunkMsg.innerHTML = '<div class="alert alert-err">请先选择文件</div>'; return; }
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      progWrap.style.display = 'block';
+      progBar.style.width = '0%';
+      progText.textContent = '0%';
+      chunkMsg.innerHTML = '';
+      try {
+        const sResp = await fetch('https://upload.moonchan.xyz/api/upload', {
+          method: 'POST', headers: { 'Content-Type': f.type || 'application/octet-stream' }
+        });
+        if (!sResp.ok) throw new Error(`获取上传会话失败 (${sResp.status})`);
+        const { uploadUrl } = await sResp.json();
+        const total = Math.max(1, Math.ceil(f.size / CHUNK_SIZE));
+        let done = 0;
+        const tasks = Array.from({ length: total }, (_, i) => async () => {
+          const start = i * CHUNK_SIZE;
+          const end = Math.min(start + CHUNK_SIZE, f.size);
+          let err = null;
+          for (let r = 0; r < 3; r++) {
+            try {
+              const resp = await fetch(uploadUrl, {
+                method: 'PUT',
+                headers: { 'Content-Range': `bytes ${start}-${Math.max(start, end - 1)}/${f.size}` },
+                body: f.slice(start, end),
+              });
+              if (!resp.ok) throw new Error(`分片 ${i} 失败: ${resp.status}`);
+              const data = await resp.json();
+              done += 1;
+              const pct = Math.min(100, Math.round((done / total) * 100));
+              progBar.style.width = pct + '%';
+              progText.textContent = pct + '%';
+              return data;
+            } catch (ex) { err = ex; }
+          }
+          throw err;
+        });
+        const results = await MoonchanUtils.runWithConcurrency(tasks, 1);
+        const finalRes = results.find((x) => x && x.id);
+        if (!finalRes?.id) throw new Error('服务器未返回文件 ID');
+        const link = `https://upload.moonchan.xyz/api/${finalRes.id}/${encodeURIComponent(f.name)}`;
+        chunkMsg.innerHTML = `<div class="alert alert-ok">上传成功：<a href="${link}" target="_blank" class="mono">${link}</a></div>`;
+      } catch (err) {
+        chunkMsg.innerHTML = `<div class="alert alert-err">${err.message || err}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById('wslFiles').onchange = async (e) => {
+      const list = document.getElementById('wslList');
+      for (const f of Array.from(e.target.files || [])) {
+        const row = document.createElement('div');
+        row.className = 'card';
+        row.style.cssText = 'margin:0;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;';
+        row.innerHTML = `<span class="mono" style="font-size:0.85rem;">${f.name} (${(f.size/1024/1024).toFixed(2)} MB)</span><span class="st" style="font-size:0.82rem;color:#4f46e5;">上传中...</span>`;
+        list.prepend(row);
+        try {
+          const r = await fetch('https://wsl.moonchan.xyz/api/files/upload', {
+            method: 'PUT', body: f, headers: { 'Content-Type': f.type || 'application/octet-stream' }
+          });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const d = await r.json();
+          const link = `https://chat.moonchan.xyz/api/files/${d.id}/${encodeURIComponent(f.name)}`;
+          row.querySelector('.st').innerHTML = `<a href="${link}" target="_blank" style="margin-right:8px;">下载</a><button class="btn btn-secondary" style="padding:4px 10px;font-size:0.78rem;">复制</button>`;
+          row.querySelector('button').onclick = (ev) => MoonchanUtils.copyText(link, ev.currentTarget);
+        } catch (err) {
+          row.querySelector('.st').style.color = '#dc2626';
+          row.querySelector('.st').textContent = '失败: ' + (err.message || err);
+        }
+      }
+    };
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

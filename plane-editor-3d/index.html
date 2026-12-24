@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D 平面放置编辑器</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
+  <style>
+:root { --primary:#4f46e5; --primary-hover:#4338ca; --bg:#f5f7fb; --card:#ffffff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; --ok:#16a34a; }
+* { box-sizing:border-box; margin:0; }
+body { font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:20px 16px 48px; }
+.wrap { max-width:960px; margin:0 auto; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+.back-link { display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-size:0.9rem; font-weight:500; padding:6px 12px; border-radius:999px; background:#fff; border:1px solid var(--border); }
+.back-link:hover { color:var(--primary); border-color:#c7d2fe; }
+.card { background:var(--card); border-radius:20px; border:1px solid var(--border); box-shadow:0 10px 25px -10px rgba(15,23,42,0.08); padding:24px; margin-bottom:16px; }
+h1 { font-size:1.4rem; margin-bottom:4px; }
+.sub { color:var(--muted); font-size:0.88rem; margin-bottom:16px; }
+label { display:block; font-size:0.8rem; font-weight:600; color:var(--muted); margin-bottom:6px; }
+input[type="text"],input[type="url"],input[type="number"],input[type="password"],textarea,select { width:100%; padding:10px 14px; border:1px solid #cbd5e1; border-radius:12px; font-size:0.92rem; background:#fff; color:var(--text); outline:none; }
+input:focus,textarea:focus,select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 16px; border-radius:10px; border:1px solid transparent; font-size:0.88rem; font-weight:600; cursor:pointer; transition:all 0.15s; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-hover); }
+.btn-secondary { background:#f1f5f9; color:var(--text); border-color:var(--border); }
+.btn-secondary:hover { background:#e2e8f0; }
+.btn-danger { background:#fef2f2; color:var(--danger); border-color:#fecaca; }
+.btn-danger:hover { background:#fee2e2; }
+.btn:disabled { opacity:0.45; cursor:not-allowed; }
+.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+.alert { padding:10px 14px; border-radius:10px; font-size:0.86rem; margin-top:10px; }
+.alert-err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+.alert-ok { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card">
+      <h1>📐 3D 平面放置编辑器 (Three.js)</h1>
+      <p class="sub">点击画布任意位置放置正交半透明平面，支持自定义宽高、颜色与透明度</p>
+      <div class="row" style="margin-bottom:12px;">
+        <div style="width:90px;"><label>宽</label><input type="number" id="pw" value="1.5" step="0.5" min="0.2" class="mono"></div>
+        <div style="width:90px;"><label>高</label><input type="number" id="ph" value="1.5" step="0.5" min="0.2" class="mono"></div>
+        <div style="width:90px;"><label>颜色</label><input type="color" id="pc" value="#4f46e5" style="height:40px;padding:2px;"></div>
+        <div style="width:130px;"><label>透明度</label><input type="range" id="po" min="0.1" max="1" step="0.1" value="0.6"></div>
+        <button class="btn btn-danger" id="clearPlanes" style="margin-top:18px;">清空全部</button>
+      </div>
+      <div id="canvasBox" style="width:100%;height:420px;border-radius:14px;overflow:hidden;cursor:crosshair;border:1px solid var(--border);"></div>
+      <div id="planeList" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    const box = document.getElementById('canvasBox');
+    const w = box.clientWidth, h = box.clientHeight, aspect = w / h, f = 10;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#f8fafc');
+    const camera = new THREE.OrthographicCamera((-f*aspect)/2, (f*aspect)/2, f/2, -f/2, 1, 100);
+    camera.position.set(0, 0, 10); camera.lookAt(0, 0, 0);
+    const grid = new THREE.GridHelper(20, 20, '#cbd5e1', '#e2e8f0');
+    grid.rotation.x = Math.PI / 2; scene.add(grid);
+    const group = new THREE.Group(); scene.add(group);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(w, h); box.appendChild(renderer.domElement);
+
+    let planes = [];
+    function draw() {
+      while (group.children.length) {
+        const c = group.children[0]; group.remove(c); c.geometry?.dispose(); c.material?.dispose();
+      }
+      planes.forEach((p, i) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(p.w, p.h),
+          new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: p.opacity, side: THREE.DoubleSide })
+        );
+        m.position.set(p.x, p.y, i * 0.01);
+        group.add(m);
+      });
+      renderer.render(scene, camera);
+
+      const list = document.getElementById('planeList');
+      list.innerHTML = '';
+      planes.forEach((p, i) => {
+        const tag = document.createElement('span');
+        tag.className = 'btn btn-secondary mono';
+        tag.style.cssText = 'padding:4px 10px;font-size:0.75rem;';
+        tag.textContent = `#${i+1} (${p.x},${p.y}) ${p.w}×${p.h} ×`;
+        tag.onclick = () => { planes = planes.filter((x) => x.id !== p.id); draw(); };
+        list.appendChild(tag);
+      });
+    }
+
+    box.onclick = (e) => {
+      const rect = box.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      const v = new THREE.Vector3(nx, ny, 0).unproject(camera);
+      planes.push({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        x: Number(v.x.toFixed(2)), y: Number(v.y.toFixed(2)),
+        w: Number(document.getElementById('pw').value) || 1,
+        h: Number(document.getElementById('ph').value) || 1,
+        color: document.getElementById('pc').value,
+        opacity: Number(document.getElementById('po').value) || 0.6,
+      });
+      draw();
+    };
+    document.getElementById('clearPlanes').onclick = () => { planes = []; draw(); };
+    draw();
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

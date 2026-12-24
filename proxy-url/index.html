@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proxy URL 生成器</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  
+  <style>
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #dc2626;
+  --ok: #16a34a;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; padding: 20px 16px 48px;
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; color: var(--muted); font-size: 0.9rem; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border);
+}
+.back-link:hover { color: var(--primary); border-color: #c7d2fe; }
+.card {
+  background: var(--card); border-radius: 20px; border: 1px solid var(--border);
+  box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.08);
+  padding: 24px; margin-bottom: 16px;
+}
+h1 { font-size: 1.4rem; margin-bottom: 4px; }
+.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+input[type="text"], input[type="url"], input[type="number"], input[type="password"], textarea, select {
+  width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 12px;
+  font-size: 0.92rem; background: #fff; color: var(--text); outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 16px; border-radius: 10px; border: 1px solid transparent;
+  font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: #f1f5f9; color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+.btn-danger:hover { background: #fee2e2; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.alert { padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; margin-top: 10px; }
+.alert-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.alert-ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card" id="dropZone">
+      <h1>🔗 Proxy URL 生成器</h1>
+      <p class="sub">生成 proxy_host 与 Base58 (?urlb=) 代理链接，自动识别微博图床 (sinaimg.cn) 填充 Referer</p>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label>原始 URL（支持 Ctrl+V 粘贴或拖拽）</label>
+          <input type="text" id="rawUrl" class="mono" placeholder="https://example.com/resource">
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>代理域名</label>
+            <input type="text" id="proxyHost" class="mono" value="proxy.moonchan.xyz">
+          </div>
+          <div>
+            <label>Referer（可选）</label>
+            <input type="text" id="referer" class="mono" placeholder="https://weibo.com/">
+          </div>
+        </div>
+        <div class="card" style="margin:0; padding:14px; background:#f8fafc;">
+          <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+            <strong style="font-size:0.84rem;">标准代理链接 (proxy_host)</strong>
+            <div class="row">
+              <a id="openQuery" target="_blank" rel="noreferrer" class="btn btn-secondary" style="padding:5px 10px;font-size:0.78rem;text-decoration:none;">打开</a>
+              <button class="btn btn-primary" id="copyQuery" style="padding:5px 10px;font-size:0.78rem;">复制</button>
+            </div>
+          </div>
+          <div id="outQuery" class="mono" style="font-size:0.8rem; word-break:break-all; color:#334155;">—</div>
+        </div>
+        <div class="card" style="margin:0; padding:14px; background:#f8fafc;">
+          <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+            <strong style="font-size:0.84rem;">Base58 编码链接 (?urlb=)</strong>
+            <div class="row">
+              <a id="openB58" target="_blank" rel="noreferrer" class="btn btn-secondary" style="padding:5px 10px;font-size:0.78rem;text-decoration:none;">打开</a>
+              <button class="btn btn-primary" id="copyB58" style="padding:5px 10px;font-size:0.78rem;">复制</button>
+            </div>
+          </div>
+          <div id="outB58" class="mono" style="font-size:0.8rem; word-break:break-all; color:#334155;">—</div>
+        </div>
+      </div>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    const rawUrl = document.getElementById('rawUrl');
+    const proxyHost = document.getElementById('proxyHost');
+    const referer = document.getElementById('referer');
+    const outQuery = document.getElementById('outQuery');
+    const outB58 = document.getElementById('outB58');
+    const openQuery = document.getElementById('openQuery');
+    const openB58 = document.getElementById('openB58');
+
+    function update() {
+      const m = rawUrl.value.match(/https?:\/\/[^\s]+/);
+      if (!m) { outQuery.textContent = '—'; outB58.textContent = '—'; openQuery.removeAttribute('href'); openB58.removeAttribute('href'); return; }
+      const orig = m[0];
+      try {
+        const parsed = new URL(orig);
+        if (MoonchanUtils.parseRootDomain(parsed.hostname) === 'sinaimg.cn' && !referer.value) {
+          referer.value = 'https://weibo.com/';
+        }
+        const host = proxyHost.value.trim() || MoonchanUtils.DEFAULT_PROXY_HOST;
+        const q = MoonchanUtils.getProxyURL(orig, host, referer.value.trim());
+        const b58 = `https://${host}/?urlb=${MoonchanUtils.encodeBase58(orig)}`;
+        outQuery.textContent = q;
+        outB58.textContent = b58;
+        openQuery.href = q;
+        openB58.href = b58;
+      } catch {}
+    }
+
+    rawUrl.oninput = update;
+    proxyHost.oninput = update;
+    referer.oninput = update;
+    document.getElementById('copyQuery').onclick = (e) => MoonchanUtils.copyText(outQuery.textContent === '—' ? '' : outQuery.textContent, e.currentTarget);
+    document.getElementById('copyB58').onclick = (e) => MoonchanUtils.copyText(outB58.textContent === '—' ? '' : outB58.textContent, e.currentTarget);
+    window.addEventListener('paste', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      const t = e.clipboardData?.getData('text');
+      if (t) { e.preventDefault(); rawUrl.value = t; update(); }
+    });
+    const dz = document.getElementById('dropZone');
+    dz.ondragover = (e) => e.preventDefault();
+    dz.ondrop = (e) => { e.preventDefault(); const t = e.dataTransfer.getData('text'); if (t) { rawUrl.value = t; update(); } };
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

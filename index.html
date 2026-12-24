@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tools</title>
+    <meta name="theme-color" content="#4f46e5">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fb; color: #1e293b;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 24px;
+        }
+        .card {
+            max-width: 600px; width: 100%; background: white;
+            border-radius: 28px; box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+            padding: 32px;
+        }
+        h1 { font-size: 1.8rem; margin-bottom: 8px; }
+        p { color: #64748b; margin-bottom: 24px; }
+        .list { display: flex; flex-direction: column; gap: 12px; }
+        a {
+            display: flex; align-items: center; gap: 14px;
+            padding: 16px 20px; background: #f8fafc;
+            border-radius: 16px; text-decoration: none;
+            color: #1e293b; font-weight: 500; transition: all 0.15s;
+            border: 1px solid #e2e8f0;
+        }
+        a:hover { background: #eef2ff; border-color: #c7d2fe; transform: translateY(-1px); }
+        .icon { font-size: 1.5rem; }
+        .name { flex: 1; }
+        .desc { font-weight: 400; font-size: 0.85rem; color: #64748b; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>🧰 Tools</h1>
+    <p>浏览器小工具合集</p>
+    <div class="list">
+        <a href="onetab2md/">
+            <span class="icon">📄</span>
+            <span class="name">OneTab → Markdown<span class="desc"><br>粘贴链接列表，生成 Markdown 图片语法并复制</span></span>
+        </a>
+        <a href="gzip-viewer/">
+            <span class="icon">📦</span>
+            <span class="name">Gzip 预览器<span class="desc"><br>在线解压 .gz 文件并查看内容，支持代码高亮</span></span>
+        </a>
+        <a href="md-viewer/">
+            <span class="icon">📝</span>
+            <span class="name">Markdown 预览器<span class="desc"><br>加载远程 .md 文件并渲染，支持代码高亮</span></span>
+        </a>
+        <a href="json2article/">
+            <span class="icon">📖</span>
+            <span class="name">JSON → 文章<span class="desc"><br>提取 API messages 中的 assistant 回复拼成完整文章</span></span>
+        </a>
+        <a href="sensenova-image/">
+            <span class="icon">🎨</span>
+            <span class="name">SenseNova 生图<span class="desc"><br>U1.5 Lite / U1 Fast 文生图与图片编辑</span></span>
+        </a>
+        <a href="clipboard-ip-detector/">
+            <span class="icon">🌐</span>
+            <span class="name">剪贴板 IP 检测器<span class="desc"><br>读取系统剪贴板，提取 IPv4/IPv6 并查询 ipinfo.io 归属</span></span>
+        </a>
+        <a href="chat/index.html">
+            <span class="icon">💬</span>
+            <span class="name">AI Chat<span class="desc"><br>与 AI 对话，支持流式输出和思考过程</span></span>
+        </a>
+
+    </div>
+    <h2 style="font-size:1.05rem; color:#475569; margin:24px 0 12px;">✨ 从 react-blog 迁移重构</h2>
+    <div class="list">
+        <a href="number-converter/">
+            <span class="icon">🔢</span>
+            <span class="name">数制转换 & 位域提取<span class="desc"><br>BigInt 任意精度 Hex/Dec/Bin 互转与多组位域切片</span></span>
+        </a>
+        <a href="bili-cover/">
+            <span class="icon">🖼️</span>
+            <span class="name">Bilibili 封面提取<span class="desc"><br>支持 b23.tv / BV / 直播间封面提取与发送到月岛</span></span>
+        </a>
+        <a href="proxy-url/">
+            <span class="icon">🔗</span>
+            <span class="name">Proxy URL 生成器<span class="desc"><br>生成 proxy_host 与 Base58 代理链接，自动适配微博 Referer</span></span>
+        </a>
+        <a href="file-upload/">
+            <span class="icon">☁️</span>
+            <span class="name">文件上传中心<span class="desc"><br>1MB 分片上传、WSL 多文件直传与 Chat 嵌入上传页</span></span>
+        </a>
+        <a href="ocr/">
+            <span class="icon">🔍</span>
+            <span class="name">OCR & 图像翻译<span class="desc"><br>DeepSeek OCR + GLM-4 翻译，支持剪贴板截图与图片 URL</span></span>
+        </a>
+        <a href="latex-editor/">
+            <span class="icon">∑</span>
+            <span class="name">LaTeX 转换 & 预览<span class="desc"><br>批量转换 $/$$/\[...\] 定界符并基于 MathJax 3 实时渲染</span></span>
+        </a>
+        <a href="bill-tracker/">
+            <span class="icon">🧾</span>
+            <span class="name">快捷记账板<span class="desc"><br>纯 Web 重构版，支持自定义预设、本地持久化与 CSV 导出</span></span>
+        </a>
+        <a href="http-client/">
+            <span class="icon">🚀</span>
+            <span class="name">RocketMan HTTP 调试器<span class="desc"><br>轻量 REST 调试工具，支持自定义 Header 与代理绕过 CORS</span></span>
+        </a>
+        <a href="kuuki-mouse/">
+            <span class="icon">🖱️</span>
+            <span class="name">Kuuki Mouse 远程键鼠<span class="desc"><br>通过 WebSocket 远程发送鼠标、按键、文本与陀螺仪事件</span></span>
+        </a>
+        <a href="wxw-poster/">
+            <span class="icon">🐘</span>
+            <span class="name">Mastodon 跨站发帖器<span class="desc"><br>支持剪贴板粘贴传图、媒体管理与 CW/可见性配置</span></span>
+        </a>
+        <a href="hls-player/">
+            <span class="icon">📺</span>
+            <span class="name">HLS (M3U8) 播放器<span class="desc"><br>基于 hls.js 直接驱动的轻量 m3u8 视频流播放器</span></span>
+        </a>
+        <a href="redirect/">
+            <span class="icon">↪️</span>
+            <span class="name">倒计时跳转页<span class="desc"><br>安全倒计时跳转 (?t=&r=) 与防 XSS 链接生成器</span></span>
+        </a>
+        <a href="ex-viewer/">
+            <span class="icon">📖</span>
+            <span class="name">Ex 镜像连续阅读器<span class="desc"><br>支持宽度预设、自动失败重试与下一页连续阅读</span></span>
+        </a>
+        <a href="sokoban-3d/">
+            <span class="icon">📦</span>
+            <span class="name">3D 推箱子<span class="desc"><br>Three.js 正交视角 3D 推箱子，支持键盘/触控与撤销</span></span>
+        </a>
+        <a href="plane-editor-3d/">
+            <span class="icon">📐</span>
+            <span class="name">3D 平面放置编辑器<span class="desc"><br>Three.js 正交相机点击放置与透明图层管理</span></span>
+        </a>
+    </div>
+</div>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

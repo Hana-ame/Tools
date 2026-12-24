@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bilibili 封面提取</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  
+  <style>
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #dc2626;
+  --ok: #16a34a;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; padding: 20px 16px 48px;
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; color: var(--muted); font-size: 0.9rem; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border);
+}
+.back-link:hover { color: var(--primary); border-color: #c7d2fe; }
+.card {
+  background: var(--card); border-radius: 20px; border: 1px solid var(--border);
+  box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.08);
+  padding: 24px; margin-bottom: 16px;
+}
+h1 { font-size: 1.4rem; margin-bottom: 4px; }
+.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+input[type="text"], input[type="url"], input[type="number"], input[type="password"], textarea, select {
+  width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 12px;
+  font-size: 0.92rem; background: #fff; color: var(--text); outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 16px; border-radius: 10px; border: 1px solid transparent;
+  font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: #f1f5f9; color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+.btn-danger:hover { background: #fee2e2; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.alert { padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; margin-top: 10px; }
+.alert-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.alert-ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card" id="dropZone">
+      <h1>🖼️ Bilibili 封面提取</h1>
+      <p class="sub">支持 b23.tv 短链、BV 视频链接、纯 BV 号、直播间链接；支持 Ctrl+V 粘贴或拖拽链接至页面</p>
+      <input type="text" id="urlInput" placeholder="输入或粘贴 Bilibili 链接 / BV 号...">
+      <div id="status" class="sub" style="margin-top:10px;"></div>
+      <div id="errBox" class="alert alert-err" style="display:none;"></div>
+      <div id="previewBox" style="display:none; margin-top:16px;" class="grid-2">
+        <img id="coverImg" referrerpolicy="no-referrer" style="width:100%; border-radius:14px; border:1px solid var(--border);">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div id="coverUrlText" class="mono" style="font-size:0.8rem; background:#f8fafc; padding:10px; border-radius:10px; word-break:break-all; border:1px solid var(--border);"></div>
+          <div class="row">
+            <button class="btn btn-primary" id="copyBtn">复制图片地址</button>
+            <button class="btn btn-secondary" id="moonBtn">发送到月岛</button>
+          </div>
+          <div id="actionMsg" style="font-size:0.85rem;"></div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:16px; margin-bottom:0; font-size:0.78rem;">
+        后端支持: <a href="https://bilicover.magecorn.com/help" target="_blank" rel="noreferrer">bilicover.magecorn.com</a>
+      </p>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    const urlInput = document.getElementById('urlInput');
+    const statusEl = document.getElementById('status');
+    const errBox = document.getElementById('errBox');
+    const previewBox = document.getElementById('previewBox');
+    const coverImg = document.getElementById('coverImg');
+    const coverUrlText = document.getElementById('coverUrlText');
+    const actionMsg = document.getElementById('actionMsg');
+    let currentImageUrl = '';
+
+    function parseTarget(raw) {
+      let m = raw.match(/https?:\/\/(?:www\.)?b23\.tv\/(\w+)/i);
+      if (m) return { type: 'b23', id: m[1] };
+      m = raw.match(/https?:\/\/(?:www\.)?bilibili\.com\/video\/(BV\w+)/i);
+      if (m) return { type: 'bv', id: m[1] };
+      m = raw.trim().match(/^(BV[0-9A-Za-z]{10})$/);
+      if (m) return { type: 'bv', id: m[1] };
+      m = raw.match(/https?:\/\/live\.bilibili\.com\/(\d+)/i);
+      if (m) return { type: 'live', id: m[1] };
+      return null;
+    }
+
+    async function resolveCover(target) {
+      if (target.type === 'b23') {
+        const r = await MoonchanUtils.fetchWithProxy(
+          `https://apiv2.magecorn.com/bilicover/get?type=b23&id=${encodeURIComponent(target.id)}&client=2.6.0`,
+          { method: 'GET' }, MoonchanUtils.EX_PROXY_HOST
+        );
+        if (!r.ok) throw new Error(`b23 解析失败: ${r.status}`);
+        const j = await r.json();
+        if (!j?.result) throw new Error('b23 结果缺少 result');
+        const next = parseTarget(j.result);
+        if (!next || next.type === 'b23') throw new Error('无法解析短链目标: ' + j.result);
+        return resolveCover(next);
+      }
+      const r = await MoonchanUtils.fetchWithProxy(
+        `https://apiv2.magecorn.com/bilicover/get?type=${target.type}&id=${encodeURIComponent(target.id)}&client=2.6.0`,
+        { method: 'GET' }, MoonchanUtils.EX_PROXY_HOST
+      );
+      if (!r.ok) throw new Error(`获取封面失败: ${r.status}`);
+      const j = await r.json();
+      if (!j?.url) throw new Error('结果缺少 url 字段');
+      return j.url;
+    }
+
+    async function runFetch(raw) {
+      const target = parseTarget(raw);
+      errBox.style.display = 'none';
+      previewBox.style.display = 'none';
+      currentImageUrl = '';
+      if (!target) { statusEl.textContent = ''; return; }
+      statusEl.textContent = '正在通过代理获取封面...';
+      try {
+        currentImageUrl = await resolveCover(target);
+        coverImg.src = currentImageUrl;
+        coverUrlText.textContent = currentImageUrl;
+        previewBox.style.display = 'grid';
+        statusEl.textContent = '';
+      } catch (e) {
+        statusEl.textContent = '';
+        errBox.textContent = e.message || String(e);
+        errBox.style.display = 'block';
+      }
+    }
+
+    urlInput.oninput = () => runFetch(urlInput.value);
+    window.addEventListener('paste', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const t = e.clipboardData?.getData('text');
+      if (t) { e.preventDefault(); urlInput.value = t; runFetch(t); }
+    });
+    const dz = document.getElementById('dropZone');
+    dz.ondragover = (e) => e.preventDefault();
+    dz.ondrop = (e) => { e.preventDefault(); const t = e.dataTransfer.getData('text'); if (t) { urlInput.value = t; runFetch(t); } };
+
+    document.getElementById('copyBtn').onclick = (e) => {
+      if (!currentImageUrl) return;
+      MoonchanUtils.copyText(currentImageUrl.replace(/^https:/, 'http:') + '\n', e.currentTarget);
+    };
+    document.getElementById('moonBtn').onclick = async () => {
+      if (!currentImageUrl) return;
+      actionMsg.textContent = '发送中...';
+      const httpUrl = currentImageUrl.replace(/^https:/, 'http:');
+      try {
+        const r = await fetch('https://moonchan.xyz/api/v2/?bid=104&tid=135803', {
+          method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p: httpUrl, txt: urlInput.value })
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        fetch('https://moonchan.xyz/api/v2/random?table=bilicover', {
+          method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: httpUrl
+        }).catch(() => {});
+        actionMsg.style.color = '#16a34a';
+        actionMsg.textContent = '发送成功！';
+      } catch (e) {
+        actionMsg.style.color = '#dc2626';
+        actionMsg.textContent = '发送失败: ' + (e.message || e);
+      }
+    };
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

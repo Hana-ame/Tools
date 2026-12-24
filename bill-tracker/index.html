@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快捷记账板</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  
+  <style>
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #dc2626;
+  --ok: #16a34a;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; padding: 20px 16px 48px;
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; color: var(--muted); font-size: 0.9rem; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border);
+}
+.back-link:hover { color: var(--primary); border-color: #c7d2fe; }
+.card {
+  background: var(--card); border-radius: 20px; border: 1px solid var(--border);
+  box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.08);
+  padding: 24px; margin-bottom: 16px;
+}
+h1 { font-size: 1.4rem; margin-bottom: 4px; }
+.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+input[type="text"], input[type="url"], input[type="number"], input[type="password"], textarea, select {
+  width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 12px;
+  font-size: 0.92rem; background: #fff; color: var(--text); outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 16px; border-radius: 10px; border: 1px solid transparent;
+  font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: #f1f5f9; color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+.btn-danger:hover { background: #fee2e2; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.alert { padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; margin-top: 10px; }
+.alert-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.alert-ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← 返回 Tools</a>
+  </div>
+  
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:14px;">
+        <div>
+          <h1>🧾 快捷记账板</h1>
+          <p class="sub" style="margin:0;">纯 Web 重构版（移除 react-native-web），支持自定义预设、本地持久化与 CSV 导出</p>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.78rem;color:#64748b;" id="countLabel">0 笔</div>
+          <div id="totalLabel" class="mono" style="font-size:1.5rem;font-weight:800;color:#4f46e5;">¥0.00</div>
+        </div>
+      </div>
+      <label>快捷预设（点击即记一笔，右键或点 × 删除）</label>
+      <div id="presetGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:16px;"></div>
+      <div class="grid-2">
+        <div class="row">
+          <input type="text" id="cDesc" placeholder="自定义描述" style="flex:1;">
+          <input type="number" id="cPrice" step="0.01" placeholder="金额" class="mono" style="width:96px;">
+          <button class="btn btn-primary" id="addCustomBtn">记一笔</button>
+        </div>
+        <div class="row">
+          <input type="text" id="pLabel" placeholder="新增预设名称" style="flex:1;">
+          <input type="number" id="pPrice" step="0.01" placeholder="单价" class="mono" style="width:96px;">
+          <button class="btn btn-secondary" id="addPresetBtn">存预设</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+        <h2 style="font-size:1.05rem;">账单流水</h2>
+        <div class="row">
+          <button class="btn btn-secondary" id="exportBtn">导出 CSV</button>
+          <button class="btn btn-danger" id="clearBtn">清空流水</button>
+        </div>
+      </div>
+      <div id="logList"></div>
+    </div>
+    
+</div>
+<script src="../shared/moonchan-utils.js"></script>
+<script>
+
+    const DEFAULT_PRESETS = [
+      { id: 'coffee', label: '咖啡 / 饮品', price: 15.0 },
+      { id: 'meal', label: '日常简餐', price: 28.0 },
+      { id: 'transit', label: '交通出行', price: 5.0 },
+      { id: 'snack', label: '便利店零食', price: 12.5 },
+    ];
+    let presets = JSON.parse(localStorage.getItem('tools_bill_presets') || 'null') || DEFAULT_PRESETS;
+    let logs = JSON.parse(localStorage.getItem('tools_bill_logs') || '[]');
+
+    function save() {
+      localStorage.setItem('tools_bill_presets', JSON.stringify(presets));
+      localStorage.setItem('tools_bill_logs', JSON.stringify(logs));
+    }
+
+    function addLog(desc, price) {
+      const seq = (logs[0]?.sequence || 0) + 1;
+      logs.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), sequence: seq, ts: new Date().toLocaleString('zh-CN', { hour12: false }), desc, price });
+      save(); render();
+    }
+
+    function render() {
+      const total = logs.reduce((s, x) => s + x.price, 0);
+      document.getElementById('countLabel').textContent = `${logs.length} 笔`;
+      document.getElementById('totalLabel').textContent = `¥${total.toFixed(2)}`;
+
+      const pg = document.getElementById('presetGrid');
+      pg.innerHTML = '';
+      presets.forEach((p) => {
+        const box = document.createElement('div');
+        box.style.cssText = 'position:relative;';
+        box.innerHTML = `
+          <button class="btn btn-secondary" style="width:100%;flex-direction:column;align-items:flex-start;padding:12px;">
+            <span>${p.label}</span><span class="mono" style="color:#4f46e5;font-size:0.82rem;">¥${p.price.toFixed(2)}</span>
+          </button>
+          <button class="del" title="删除" style="position:absolute;top:4px;right:4px;border:none;background:transparent;color:#94a3b8;cursor:pointer;">×</button>
+        `;
+        box.querySelector('button').onclick = () => addLog(p.label, p.price);
+        box.querySelector('.del').onclick = () => { presets = presets.filter((x) => x.id !== p.id); save(); render(); };
+        pg.appendChild(box);
+      });
+
+      const ll = document.getElementById('logList');
+      if (!logs.length) { ll.innerHTML = '<p class="sub" style="text-align:center;margin:20px 0;">暂无记录</p>'; return; }
+      ll.innerHTML = '';
+      logs.forEach((item) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:10px;flex-wrap:wrap;';
+        row.innerHTML = `
+          <div>
+            <strong><span class="mono" style="color:#94a3b8;font-size:0.8rem;">#${item.sequence}</span> ${item.desc}</strong>
+            <div style="font-size:0.76rem;color:#94a3b8;">${item.ts}</div>
+          </div>
+          <div class="row">
+            <span class="mono" style="font-weight:700;">¥${item.price.toFixed(2)}</span>
+            <button class="btn btn-danger" style="padding:4px 10px;font-size:0.78rem;">删除</button>
+          </div>
+        `;
+        row.querySelector('button').onclick = () => { logs = logs.filter((x) => x.id !== item.id); save(); render(); };
+        ll.appendChild(row);
+      });
+    }
+
+    document.getElementById('addCustomBtn').onclick = () => {
+      const d = document.getElementById('cDesc').value.trim();
+      const p = parseFloat(document.getElementById('cPrice').value);
+      if (!d || Number.isNaN(p)) return;
+      addLog(d, p);
+      document.getElementById('cDesc').value = '';
+      document.getElementById('cPrice').value = '';
+    };
+    document.getElementById('addPresetBtn').onclick = () => {
+      const l = document.getElementById('pLabel').value.trim();
+      const p = parseFloat(document.getElementById('pPrice').value);
+      if (!l || Number.isNaN(p)) return;
+      presets.push({ id: 'p-' + Date.now(), label: l, price: p });
+      save(); render();
+      document.getElementById('pLabel').value = '';
+      document.getElementById('pPrice').value = '';
+    };
+    document.getElementById('clearBtn').onclick = () => { if (confirm('确定清空所有流水？')) { logs = []; save(); render(); } };
+    document.getElementById('exportBtn').onclick = () => {
+      if (!logs.length) return;
+      const csv = 'No,时间,描述,金额\n' + logs.map((l) => `${l.sequence},"${l.ts}","${l.desc.replace(/"/g, '""')}",${l.price.toFixed(2)}`).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `bill-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    };
+    render();
+    
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
