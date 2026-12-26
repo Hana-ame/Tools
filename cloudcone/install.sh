@@ -191,3 +191,18 @@ curl https://upload.moonchan.xyz/manifest.json > manifest.json
 
 
 source ~/script/cloudcone/startup.sh
+
+# journald：只保留最近 2 天日志，限制总量 200M（幂等）
+if command -v systemctl >/dev/null 2>&1 && command -v journalctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+    mkdir -p /etc/systemd/journald.conf.d
+    cat > /etc/systemd/journald.conf.d/99-retention.conf <<'JOURNALD'
+[Journal]
+MaxRetentionSec=2day
+MaxFileSec=1day
+SystemMaxUse=200M
+SystemKeepFree=500M
+JOURNALD
+    systemctl restart systemd-journald || true
+    journalctl --rotate || true
+    journalctl --vacuum-time=2d || true
+fi

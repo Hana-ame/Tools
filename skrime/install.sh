@@ -253,4 +253,19 @@ else
 fi
 crontab -l | grep -F "skrime/" || echo "WARN: crontab 中未找到 skrime 任务"
 
+# journald：只保留最近 2 天日志，限制总量 200M（幂等）
+if command -v systemctl >/dev/null 2>&1 && command -v journalctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+    mkdir -p /etc/systemd/journald.conf.d
+    cat > /etc/systemd/journald.conf.d/99-retention.conf <<'JOURNALD'
+[Journal]
+MaxRetentionSec=2day
+MaxFileSec=1day
+SystemMaxUse=200M
+SystemKeepFree=500M
+JOURNALD
+    systemctl restart systemd-journald || true
+    journalctl --rotate || true
+    journalctl --vacuum-time=2d || true
+fi
+
 echo "install done. 首次启动可执行: bash ~/script/skrime/startup.sh"
